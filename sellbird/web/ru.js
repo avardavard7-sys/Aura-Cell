@@ -2085,7 +2085,7 @@ function translate(n,attr){
    .replace(/^(\d+)m ago$/,'$1 мин назад').replace(/^(\d+)h ago$/,'$1 ч назад')
    .replace(/^Found (\d+) new contacts?$/,'Aura нашла новых контактов: $1')
    .replace(/^Updated (.+)\. Refreshes every 10 seconds\.$/,'Обновлено в $1. Автообновление каждые 10 секунд.');
- if(v!==s){write(v);return}
+ if(v!==s){write(pieces(v));return}
  const f=pieces(s);
  if(f!==s){write(f);return}
  if(e.matches('.agent-name,#agent-chip .lbl b')){write('Aura');return}
