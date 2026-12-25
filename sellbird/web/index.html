@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="same-origin">
+<title>Aura</title>
+<!-- First, so the token leaves the address bar before anything else runs. -->
+<script src="/static/auth.js"></script>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="data:image/png;base64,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" type="image/png">
+</head>
+<body>
+
+<!-- One icon set: 24px grid, 1.75 stroke, currentColor. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-company" viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-signals" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
+    <symbol id="i-discover" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-companies" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7.5h.01M15 7.5h.01M9 11.5h.01M15 11.5h.01M9 15.5h.01M15 15.5h.01"/></symbol>
+    <symbol id="i-contacts" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+    <symbol id="i-campaigns" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5z"/></symbol>
+    <symbol id="i-inboxes" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-outbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z"/></symbol>
+    <symbol id="i-conversations" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+    <symbol id="i-usage" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-controls" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.75 3h3.07l-6.71 7.67L22 21h-6.18l-4.84-6.33L5.44 21H2.37l7.18-8.2L2 3h6.33l4.38 5.79L17.75 3Zm-1.08 16.18h1.7L7.4 4.72H5.57l11.1 14.46Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  </defs>
+</svg>
+
+<!-- Shown whenever the API refuses this tab (no token, a wrong one, or none on the server). -->
+<div id="lock-screen"
+     style="display:none;position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:24px">
+  <div class="card" style="max-width:500px;width:100%">
+    <h2>Панель заблокирована</h2>
+    <p class="lede" id="lock-reason" role="alert"></p>
+    <p class="lede">Откройте ссылку, которую команда <code>sellbird dashboard</code> вывела в терминале. Чтобы получить её снова, выполните <code>sellbird dashboard --url</code> или вставьте ключ из файла <code>data/dashboard-token</code>:</p>
+    <form onsubmit="unlockWithToken(event)" class="form-row">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label" for="lock-token">Ключ доступа к панели</label>
+        <input type="password" class="form-input" id="lock-token" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="btn btn-primary" type="submit">Войти</button>
+    </form>
+  </div>
+</div>
+
+<div class="frame" id="frame">
+<div class="shell">
+
+<header class="brandrow">
+  <a class="brandbtn" href="#today" onclick="goTab('today');return false" aria-label="Aura, Today"><span class="logo" role="img" aria-label="Aura"></span></a>
+  <button type="button" class="engine" id="header-status" onclick="goTab('controls')" title="Open the engine controls">
+    <span class="status-dot stopped" id="header-dot"></span>
+    <span id="header-status-text">Проверка…</span>
+  </button>
+  <button type="button" class="agentchip not-connected" id="agent-chip" onclick="goTab('agent')" aria-label="Your agent. Open its settings"><span class="dot-live" aria-hidden="true"></span><span class="lbl">Агент Aura</span></button>
+  <div class="brand-tools">
+    <button type="button" class="tool-btn" onclick="loadCurrentTab()" title="Refresh this page" aria-label="Refresh this page"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+  </div>
+</header>
+
+<main class="content">
+<div class="inner" id="inner">
+
+<div id="screen-nav"></div>
+
+<!-- Today: what needs a human -->
+<div id="today" class="section active">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Привет, я Аура</h1>
+      <p id="today-lede">Поиск контактов и работа с письмами</p>
+    </div>
+  </div>
+
+  <div id="today-renamed"></div>
+
+  <div id="today-kpis"><div class="stats"><div class="stat ph"><span>&nbsp;</span><div class="stat-main"><b class="v">&nbsp;</b></div><span>&nbsp;</span></div><div class="stat ph"><span>&nbsp;</span><div class="stat-main"><b class="v">&nbsp;</b></div><span>&nbsp;</span></div><div class="stat ph"><span>&nbsp;</span><div class="stat-main"><b class="v">&nbsp;</b></div><span>&nbsp;</span></div><div class="stat ph"><span>&nbsp;</span><div class="stat-main"><b class="v">&nbsp;</b></div><span>&nbsp;</span></div></div></div>
+
+  <div class="secs one today-secs" id="today-secs">
+    <section class="sec" id="today-setup-sec" hidden>
+      <h2>Завершить настройку <span class="h-right" id="today-setup-count"></span></h2>
+      <div id="today-setup"></div>
+    </section>
+    <section class="sec lead" id="today-needs">
+      <h2>Требует внимания</h2>
+      <div id="today-queue"><div class="w"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div></div>
+    </section>
+    <section class="sec" id="today-log-sec">
+      <h2><span id="today-log-title">Действия Aura</span> <a href="#log" onclick="goTab('log');return false">Показать всё</a></h2>
+      <div id="today-activity"><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+    </section>
+  </div>
+</div>
+
+<!-- One number over time: a chart, a range and the records behind it -->
+<div id="stat" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Найденные контакты</h1>
+      <p></p>
+    </div>
+  </div>
+  <div id="stat-body"></div>
+</div>
+
+<!-- Everything the agent did, and everything you decided -->
+<div id="log" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Действия Aura</h1>
+      <p>Записи о действиях Aura и ваших решениях.</p>
+    </div>
+  </div>
+  <section class="sec"><div id="log-body"><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div></section>
+</div>
+
+<!-- Calendar: what goes out, day by day -->
+<div id="calendar" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Календарь</h1>
+      <p>Запланированные письма и подтверждённые встречи.</p>
+    </div>
+  </div>
+  <div id="calendar-body"></div>
+</div>
+
+<!-- Numbers: what the work brought in -->
+<div id="numbers" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Аналитика</h1>
+      <p>Найденные контакты, отправленные письма и ответы по неделям и кампаниям.</p>
+    </div>
+  </div>
+  <div id="numbers-body"></div>
+</div>
+
+<!-- Texts: drafted, approved by you, checked, sent -->
+<div id="texts" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Сообщения</h1>
+      <p>Здесь сообщения ждут вашего одобрения. После подтверждения они отправляются с вашего номера Twilio.</p>
+    </div>
+  </div>
+  <div id="texts-body"></div>
+</div>
+
+<!-- Everything Aura does: every part of the suite and its state -->
+<div id="suite" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Возможности Aura</h1>
+      <p>Все функции Aura, их назначение и состояние. Выберите функцию для настройки.</p>
+    </div>
+  </div>
+  <div id="suite-body"></div>
+</div>
+
+<!-- Leads: people who came to you, what they sent, and the answer waiting -->
+<div id="leads" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Заявки</h1>
+      <p>Заявки из форм и контакты, добавленные вами или агентом.</p>
+    </div>
+  </div>
+  <div id="leads-body"></div>
+</div>
+
+<!-- Mentions: what people wrote about you, and what you do with each one -->
+<div id="mentions" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Упоминания</h1>
+      <p>Упоминания вашей компании, конкурентов и продукта. Из упоминания можно создать заявку или подготовить ответ.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="goTab('mentionsetup')">Что отслеживается</button></div>
+  </div>
+  <div id="mentions-body"></div>
+</div>
+
+<!-- Brand mentions set up: the terms watched and where Aura looks -->
+<div id="mentionsetup" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Упоминания бренда</h1>
+      <p>Имена, темы и источники для поиска. Aura проверяет их несколько раз в день.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="checkMentions(this)"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Проверить сейчас</button></div>
+  </div>
+  <div id="mentionsetup-body"></div>
+</div>
+
+<!-- Social: the playbooks your agent follows, and posts waiting for you -->
+<div id="social" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Соцсети</h1>
+      <p>Сценарии работы и черновики публикаций. Вы проверяете и публикуете записи самостоятельно.</p>
+    </div>
+  </div>
+  <div id="social-body"></div>
+</div>
+
+<!-- Texting and consent: the rules, the yes records, the do-not-contact numbers -->
+<div id="texting" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Сообщения и согласия</h1>
+      <p>Согласия на сообщения и звонки, запреты на связь и настройки Twilio.</p>
+    </div>
+  </div>
+  <div id="texting-body"></div>
+</div>
+
+<!-- Email records: SPF, DKIM, DMARC and MX on each sending domain -->
+<div id="records" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Почтовые записи</h1>
+      <p>Aura проверит четыре записи DNS для почты вашего домена и подскажет, что исправить.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="loadRecords(this)"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Проверить ещё раз</button></div>
+  </div>
+  <div id="records-body"></div>
+</div>
+
+<!-- Opt-outs and bounces: who is never emailed -->
+<div id="neveremail" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Отписки и ошибки доставки</h1>
+      <p>Кому Aura больше не будет писать и по какой причине.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="downloadCsv('/api/export/suppressions.csv', 'sellbird-never-email.csv', this)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Выгрузить</button></div>
+  </div>
+  <div id="neveremail-body"></div>
+</div>
+
+<!-- Limits and rules: what may go out, and what sends on its own -->
+<div id="limits" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Лимиты и правила</h1>
+      <p>Экстренная остановка, ограничения отправки и правила допуска писем.</p>
+    </div>
+  </div>
+  <div id="limits-body"></div>
+</div>
+
+<!-- Your agent: access, what it may do, what it did -->
+<div id="agent" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Агент Aura</h1>
+      <p>У агента отдельный ключ. Здесь можно проверить его права, просмотреть журнал действий и отключить доступ.</p>
+    </div>
+  </div>
+  <div id="agent-body"></div>
+</div>
+
+<!-- One person -->
+<div id="person" class="section">
+  <div id="person-body"></div>
+</div>
+
+<!-- Events: what other tools can listen to -->
+<div id="events" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">События и вебхуки</h1>
+      <p>Отправляйте подписанные уведомления об ответах, заявках, встречах и смене этапа в другие сервисы.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" id="events-test" onclick="testEvents(this)">Отправить тестовое событие</button></div>
+  </div>
+  <div id="events-body"></div>
+</div>
+
+<!-- Set up: everything built and connected -->
+<div id="setup" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Настройки</h1>
+      <p>Управляйте подключениями и работой Aura самостоятельно или с помощью агента.</p>
+    </div>
+  </div>
+  <div id="setup-body"></div>
+</div>
+
+<!-- Signals: the confirmation gate -->
+<!-- Your company: everything Aura writes from (sellbird.offer) -->
+<div id="company" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Ваша компания</h1>
+      <p>Ваш продукт, целевая аудитория и предложение для первого письма.</p>
+    </div>
+  </div>
+  <div id="company-body" class="company-body"><p class="desc">Загрузка…</p></div>
+</div>
+
+<div id="signals" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Сигналы</h1>
+      <p>Aura предложит признаки потенциальных клиентов по описанию продукта. Выберите подходящие.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="copyPrompt(SIGNALS_PROMPT)">Попросить Aura подобрать сигналы</button>
+    </div>
+  </div>
+  <div id="signals-summary"></div>
+  <div id="signals-groups"></div>
+
+  <div class="subhead">Подбор аудитории</div>
+  <div class="card">
+    <p class="lede">Соберите аудиторию по обязательным и исключающим признакам.</p>
+    <div id="cohort-builder"></div>
+    <div id="cohort-result"></div>
+  </div>
+</div>
+
+<!-- Discover: the only stage that spends money -->
+<div id="discover" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Поиск компаний</h1>
+      <p>Выберите источник, оцените расходы и запустите поиск по профилю целевого клиента.</p>
+    </div>
+  </div>
+  <div id="discover-profile"></div>
+
+  <div class="subhead">Источник</div>
+  <div class="card rec-card"><p class="rec-line"><b>Начните бесплатно.</b> Для OpenStreetMap не нужен аккаунт. Если результатов мало, подключите дополнительные источники.</p><div id="discover-recommended"></div></div>
+  <div id="discover-providers"></div>
+
+  <div class="subhead">Запустить</div>
+  <div class="card">
+    <div class="form-row" style="margin-bottom:4px">
+      <div class="form-group">
+        <label class="form-label" for="disc-preset">Кого искать</label>
+        <select class="form-input" id="disc-preset" title="Startup and hiring searches, run by web search (TinyFish, Serper or DataForSEO SERP). YC startups and Accelerator startups: companies whose own site says Y Combinator or another accelerator (Techstars, Antler, Entrepreneur First and others) backed them; turn on YC_BACKED or ACCELERATOR to tag them. Recently funded: companies announcing their own raise in the last 18 months; turn on FUNDING_ROUND to record the round, amount and date. Hiring for your roles: companies whose own careers pages list one of your hiring_signals roles (or ICP titles); turn on HIRING_ROLE and profiling reads the job board their site links to.">
+          <option value="">Отрасли целевых клиентов</option>
+          <option value="yc">Стартапы Y Combinator</option>
+          <option value="accelerator">Участники акселераторов</option>
+          <option value="funding">Недавно привлекли инвестиции</option>
+          <option value="hiring">Компании с нужными вакансиями</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:2">
+        <label class="form-label" for="disc-cities">Города</label>
+        <input class="form-input" id="disc-cities" placeholder="From your ICP, or override: Denver, CO; Boulder, CO">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="disc-limit">Результатов на запрос</label>
+        <input class="form-input" id="disc-limit" type="number" value="100" min="1" max="1000">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="disc-depth">Глубина поиска</label>
+        <input class="form-input" id="disc-depth" type="number" value="30" min="10" max="100" step="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="disc-cap">Лимит расходов ($)</label>
+        <input class="form-input" id="disc-cap" type="number" value="1.00" min="0" step="0.25">
+      </div>
+    </div>
+    <div id="discover-estimate"></div>
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="estimateDiscovery()">Рассчитать стоимость</button>
+      <button class="btn btn-primary" id="disc-run" onclick="runDiscovery()" disabled>
+        Сначала рассчитайте стоимость</button>
+      <button class="btn btn-danger" id="disc-stop" onclick="stopDiscovery()" style="display:none">
+        Остановить</button>
+    </div>
+  </div>
+  <div id="discover-result"></div>
+</div>
+
+<!-- Companies -->
+<div id="companies" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Компании</h1><p>Компании отсортированы по степени соответствия. Откройте карточку, чтобы увидеть контакты и результаты сканирования.</p></div>
+    <div><button class="btn btn-secondary btn-sm" onclick="downloadCsv('/api/export/companies.csv', 'company-register.csv', this)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Выгрузить реестр</button></div></div>
+  <div id="companies-list"></div>
+</div>
+
+<!-- Contacts -->
+<div id="prospects" class="section">
+  <div class="section-head">
+    <div><h1 tabindex="-1">Контакты</h1><p>Найденные контакты, надёжность адресов и этапы работы.</p></div>
+    <div class="page-actions">
+      <a class="lookfor" id="people-signals" href="#signals" onclick="goTab('signals');return false"><span>Критерии поиска</span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+      <button class="btn btn-secondary btn-sm" onclick="downloadCsv('/api/export/prospects.csv', 'prospects.csv', this)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Выгрузить доступные адреса</button>
+      <button class="btn btn-ghost btn-sm" onclick="downloadCsv('/api/export/prospects.csv?all=true', 'prospects-all.csv', this)">Выгрузить всё</button>
+    </div>
+  </div>
+  <div id="prospects-table"></div>
+</div>
+
+<!-- Campaigns -->
+<div id="campaigns" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Кампании</h1><p>Серии писем Aura и ход каждой кампании.</p></div></div>
+  <div id="campaigns-list"></div>
+</div>
+
+<!-- Outbox: the decisions desk -->
+<div id="outbox" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Исходящие</h1>
+      <p>Проверьте письма и решите, какие отправить.</p>
+    </div>
+    <div class="page-actions" id="outbox-actions"></div>
+  </div>
+  <div id="outbox-banner"></div>
+  <div id="outbox-desk"><section class="sec"><h2>Черновики</h2><div class="w"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div></section></div>
+  <div id="outbox-list"></div>
+  <div id="outbox-log"></div>
+</div>
+
+<!-- Conversations -->
+<div id="conversations" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Ответы</h1><p>Входящие ответы и действия Aura. Проверьте черновики перед отправкой.</p></div></div>
+  <div id="conversations-list"></div>
+</div>
+
+<!-- Inboxes -->
+<div id="inboxes" class="section">
+  <div class="section-head">
+    <div>
+      <h1 tabindex="-1">Почтовые ящики</h1>
+      <p>Почтовые ящики Aura. У каждого ящика есть свой дневной лимит отправки.</p>
+    </div>
+    <div class="page-actions" id="inboxes-actions"></div>
+  </div>
+  <div id="inboxes-list"></div>
+</div>
+
+<dialog id="inbox-dialog" class="modal" aria-labelledby="inbox-dialog-title"></dialog>
+
+<!-- Activity -->
+<div id="activity" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Активность</h1><p>Журнал действий агентов Aura.</p></div></div>
+  <div id="activity-list"></div>
+</div>
+
+<!-- Usage -->
+<div id="usage" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Использование модели</h1><p>Запросы и токены подписки Claude или Codex по моделям, агентам и задачам.</p></div></div>
+  <div id="usage-quota" class="card" style="display:none"></div>
+  <div class="stats-grid" id="usage-stats"></div>
+  <div class="card" id="usage-daily" style="display:none"></div>
+  <div id="usage-tables"></div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Отправка и ключи</h1><p>Данные доступа хранятся локально в <code>.env</code> и передаются только соответствующим сервисам.</p></div></div>
+
+  <div class="subhead">Отправка</div>
+  <div id="sending-mode-card"></div>
+
+  <div class="subhead">Почтовый сервис <span class="hint">Активный сервис: <b id="active-provider">…</b>. Задайте параметр <code>channels.email.provider</code> в <code>sellbird.yaml</code> значением gmail, microsoft, smtp или instantly</span></div>
+  <div class="card">
+    <div class="settings-row">
+      <div>
+        <h3>Gmail / Google Workspace <span class="tag accent">Рекомендуется</span> <span id="gmail-status" class="email-tag"></span></h3>
+        <p class="desc">Используйте почту на отдельном домене. В Google Cloud Console откройте Gmail API и создайте клиент OAuth типа Desktop app. Введите идентификатор и секрет, сохраните и войдите через «Настройки → Почтовые ящики» или выполните команду <code>sellbird gmail auth</code>).</p>
+      </div>
+      <div class="fields">
+        <div class="form-group"><label class="form-label" for="gmail-id">Идентификатор клиента</label>
+          <input type="text" class="form-input" id="gmail-id" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="gmail-secret">Секрет клиента</label>
+          <div class="with-btn"><input type="password" class="form-input" id="gmail-secret" placeholder="Enter client secret" autocomplete="off">
+            <button class="btn btn-secondary" onclick="toggleVisibility('gmail-secret')">Показать</button></div></div>
+        <button class="btn btn-primary btn-sm" onclick="saveGmail()">Сохранить Gmail</button>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <h3>Почтовый ящик SMTP и IMAP</h3>
+        <p class="desc">Подходит обычный почтовый ящик. По умолчанию IMAP использует сервер и логин SMTP.</p>
+      </div>
+      <div class="fields">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="smtp-host">Сервер SMTP</label>
+            <input type="text" class="form-input" id="smtp-host" placeholder="smtp.example.com" autocomplete="off"></div>
+          <div class="form-group" style="max-width:120px"><label class="form-label" for="smtp-port">Порт</label>
+            <input type="text" class="form-input" id="smtp-port" placeholder="587" autocomplete="off"></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="smtp-user">Логин</label>
+          <input type="text" class="form-input" id="smtp-user" placeholder="you@example.com" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="smtp-pass">Пароль</label>
+          <div class="with-btn"><input type="password" class="form-input" id="smtp-pass" placeholder="Enter password / app password" autocomplete="off">
+            <button class="btn btn-secondary" onclick="toggleVisibility('smtp-pass')">Показать</button></div></div>
+        <details class="more-fields">
+          <summary>Получать ответы через другой сервер IMAP или логин</summary>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="imap-host">Сервер IMAP</label>
+              <input type="text" class="form-input" id="imap-host" placeholder="Same as SMTP host" autocomplete="off"></div>
+            <div class="form-group" style="max-width:120px"><label class="form-label" for="imap-port">Порт</label>
+              <input type="text" class="form-input" id="imap-port" placeholder="993" autocomplete="off"></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="imap-user">Логин IMAP</label>
+            <input type="text" class="form-input" id="imap-user" placeholder="Same as SMTP username" autocomplete="off"></div>
+          <div class="form-group"><label class="form-label" for="imap-pass">Пароль IMAP</label>
+            <div class="with-btn"><input type="password" class="form-input" id="imap-pass" placeholder="Same as SMTP password" autocomplete="off" oninput="if (this.value) document.getElementById('imap-same-pass').checked = false">
+              <button class="btn btn-secondary" onclick="toggleVisibility('imap-pass')">Показать</button></div></div>
+          <label class="check-line"><input type="checkbox" id="imap-same-pass"> Использовать пароль SMTP для IMAP</label>
+        </details>
+        <button class="btn btn-primary btn-sm" onclick="saveSmtp()">Сохранить SMTP</button>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <h3>Microsoft 365 / Outlook <span id="m365-status" class="email-tag"></span></h3>
+        <p class="desc">Для подключения Outlook используется OAuth. Откройте <a href="https://entra.microsoft.com" target="_blank" rel="noopener noreferrer">Entra</a> и в разделе App registrations зарегистрируйте приложение для своей организации. Укажите адрес перенаправления <code>http://localhost:8766</code> с типом Public client/native. Вставьте оба идентификатора, сохраните и войдите через «Настройки → Почтовые ящики» (или выполните <code>sellbird microsoft auth</code>). Секрет клиента не нужен.</p>
+      </div>
+      <div class="fields">
+        <div class="form-group"><label class="form-label" for="m365-client">Идентификатор приложения</label>
+          <input type="text" class="form-input" id="m365-client" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="m365-tenant">Идентификатор каталога</label>
+          <input type="text" class="form-input" id="m365-tenant" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></div>
+        <button class="btn btn-primary btn-sm" onclick="saveMicrosoft()">Сохранить Microsoft 365</button>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <h3>Instantly <span class="tag">Устаревший вариант</span></h3>
+        <p class="desc">Получите ключ API в <a href="https://app.instantly.ai/app/settings/integrations" target="_blank" rel="noopener">Instantly Settings → Integrations</a> (для доступа к API нужен тариф Growth или выше).</p>
+      </div>
+      <div class="fields">
+        <div class="form-group"><label class="form-label" for="instantly-key">Ключ API</label>
+          <div class="with-btn"><input type="password" class="form-input" id="instantly-key" placeholder="Enter your Instantly API key" autocomplete="off">
+            <button class="btn btn-secondary" onclick="toggleVisibility('instantly-key')">Показать</button>
+            <button class="btn btn-secondary" onclick="testInstantly()">Проверить</button></div>
+          <div id="instantly-test-result"></div></div>
+        <button class="btn btn-primary btn-sm" onclick="saveInstantly()">Сохранить Instantly</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="subhead">Проверка почтовых адресов <span class="hint">Настоятельно рекомендуется</span></div>
+  <div class="card">
+    <div class="settings-row">
+      <div>
+        <h3>Сервисы проверки</h3>
+        <p class="desc">Подключите хотя бы один сервис для проверки адресов. Без него адреса сохраняют статус <span class="email-tag guess" style="margin:0">«не подтверждено»</span> и письма на них не отправляются.</p>
+        <div id="verify-recommended" class="rec"></div>
+      </div>
+      <div class="fields">
+        <div class="form-group"><label class="form-label" for="reoon-key">Ключ API Reoon <span id="reoon-status" class="email-tag"></span></label>
+          <div class="with-btn"><input type="password" class="form-input" id="reoon-key" placeholder="600 free/mo, reoon.com/email-verifier" autocomplete="off">
+            <button class="btn btn-secondary" onclick="toggleVisibility('reoon-key')">Показать</button></div></div>
+        <div class="form-group"><label class="form-label" for="zerobounce-key">Ключ API ZeroBounce <span id="zerobounce-status" class="email-tag"></span></label>
+          <input type="password" class="form-input" id="zerobounce-key" placeholder="100 free/mo, best for M365/Workspace catch-alls" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="hunter-key">Ключ API Hunter <span id="hunter-status" class="email-tag"></span></label>
+          <input type="password" class="form-input" id="hunter-key" placeholder="50 free/mo + email-pattern lookup" autocomplete="off"></div>
+        <button class="btn btn-primary btn-sm" onclick="saveVerifiers()">Сохранить ключи проверки</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="subhead">Необязательно</div>
+  <div class="card">
+    <div class="settings-row">
+      <div>
+        <h3>LinkedIn</h3>
+        <p class="desc">Данные для входа и поиска потенциальных клиентов в LinkedIn.</p>
+      </div>
+      <div class="fields">
+        <div class="form-group">
+          <label class="form-label" for="linkedin-email">Почта или логин</label>
+          <input type="text" class="form-input" id="linkedin-email" placeholder="your@email.com" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="linkedin-password">Пароль</label>
+          <input type="password" class="form-input" id="linkedin-password" placeholder="Enter password" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveLinkedIn()">Сохранить LinkedIn</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <h3>Cloudflare</h3>
+        <p class="desc">Сканирование сайтов с поддержкой JavaScript при изучении продукта.</p>
+      </div>
+      <div class="fields">
+        <div class="form-group">
+          <label class="form-label" for="cf-account-id">Идентификатор аккаунта</label>
+          <input type="text" class="form-input" id="cf-account-id" placeholder="Your Cloudflare Account ID" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cf-api-token">Токен API</label>
+          <input type="password" class="form-input" id="cf-api-token" placeholder="Your Cloudflare API Token" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveCloudflare()">Сохранить Cloudflare</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div id="controls" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Автоматизация</h1><p>Запустите или остановите автоматизацию и просмотрите журнал работы.</p></div></div>
+  <div class="control-panel">
+    <div class="card">
+      <h2>Агент</h2>
+      <div class="status-big" id="control-status">
+        <div class="dot stopped" id="control-dot"></div>
+        <span class="label stopped" id="control-label">Остановлено</span>
+      </div>
+      <div class="status-meta" id="control-meta"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-start" onclick="startSellbird()">Запустить Aura</button>
+        <button class="btn btn-danger" id="btn-stop" onclick="stopSellbird()" style="display:none">Остановить Aura</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Журнал событий <button class="btn btn-ghost btn-sm" onclick="loadLogs()" style="margin-left:auto"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Обновить</button></h2>
+      <div class="log-viewer" id="log-viewer">Журнал пуст. Запустите Aura, чтобы увидеть действия.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Help -->
+<div id="help" class="section">
+  <div class="section-head"><div><h1 tabindex="-1">Помощь</h1><p>Как работает Aura и как устранить распространённые неполадки.</p></div></div>
+
+  <div class="help-section">
+    <h2>Что такое Aura?</h2>
+    <p>Aura помогает искать компании и контакты, готовить письма, управлять отправкой и обрабатывать ответы.</p>
+    <p>Для работы модели нужна подключённая подписка Claude или совместимая подписка ChatGPT через Codex.</p>
+  </div>
+
+  <div class="help-section">
+    <h2>Новости и обновления</h2>
+    <p>Новости, обновления и планы разработчиков в X <a href="https://x.com/sellbirdagent" target="_blank" rel="noopener">Подписаться на @sellbirdagent</a>. Вопросы и сообщения об ошибках оставляйте в <a href="https://github.com/ethanplusai/sellbird/issues" target="_blank" rel="noopener">GitHub issues</a>.</p>
+  </div>
+
+  <div class="help-section">
+    <h2>Начало работы</h2>
+    <p>Выполните три шага.</p>
+    <pre>1. Подключите почту в разделе «Настройки → Отправка и ключи». 2. Расскажите Aura о продукте через агента или командную строку. 3. В разделе «Настройки → Автоматизация» запустите Aura.</pre>
+    <p>На странице «Сегодня» показаны выполненные и оставшиеся шаги.</p>
+  </div>
+
+  <div class="help-section">
+    <h2>Расположение файлов</h2>
+    <p>Основные файлы проекта и их назначение</p>
+    <div class="table-card">
+    <table class="file-table">
+      <tr><td>.env</td><td>Ключи API и данные доступа. Храните их в секрете.</td></tr>
+      <tr><td>sellbird.yaml</td><td>Продукт, целевая аудитория и настройки работы</td></tr>
+      <tr><td>skills/</td><td>Материалы по продажам, которые определяют стиль писем</td></tr>
+      <tr><td>skills/product_knowledge.md</td><td>Сведения о продукте, собранные при обучении</td></tr>
+      <tr><td>prompts/</td><td>Шаблоны инструкций для агентов</td></tr>
+      <tr><td>data/sellbird.db</td><td>База контактов, кампаний и переписки</td></tr>
+      <tr><td>data/sellbird.log</td><td>Журнал действий Aura</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="help-section">
+    <h2>Получение ключей API</h2>
+
+    <details>
+      <summary>Ключ API Instantly (устаревший вариант)</summary>
+      <div class="faq-body">
+        <p>Вместо устаревшего подключения Instantly рекомендуются Gmail или SMTP.</p>
+        <p>1. Зарегистрируйтесь на <a href="https://instantly.ai" target="_blank" rel="noopener">instantly.ai</a> (для API нужен тариф Growth)</p>
+        <p>2. Откройте Settings → Integrations</p>
+        <p>3. Скопируйте ключ API</p>
+        <p>4. Вставьте ключ в разделе «Настройки → Отправка и ключи»</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Данные LinkedIn (необязательно)</summary>
+      <div class="faq-body">
+        <p>Для поиска в LinkedIn введите почту и пароль в настройках подключений.</p>
+        <p>Без LinkedIn Aura может искать через поисковые системы и сайты компаний.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Обработка страниц Cloudflare (необязательно)</summary>
+      <div class="faq-body">
+        <p>Помогает при изучении сайтов с JavaScript.</p>
+        <p>1. Зарегистрируйтесь на <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a> (платный тариф Workers)</p>
+        <p>2. Откройте Workers &amp; Pages → Browser Rendering</p>
+        <p>3. Создайте токен API с правом Browser Rendering Edit</p>
+        <p>4. Введите идентификатор аккаунта и токен в разделе «Настройки → Отправка и ключи»</p>
+        <p>Без этого встроенный сканер работает с обычными страницами, но не выполняет JavaScript.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="help-section">
+    <h2>Частые проблемы</h2>
+
+    <details>
+      <summary>"command not found: sellbird"</summary>
+      <div class="faq-body">Активируйте виртуальное окружение <code>source .venv/bin/activate</code></div>
+    </details>
+
+    <details>
+      <summary>Ошибка 401 в API Instantly</summary>
+      <div class="faq-body">Проверьте ключ API и наличие доступа к API на вашем тарифе.</div>
+    </details>
+
+    <details>
+      <summary>Не запускается фоновый режим Claude</summary>
+      <div class="faq-body">Выполните в терминале <code>claude login</code> и проверьте подписку Claude Max.</div>
+    </details>
+
+    <details>
+      <summary>Ошибка вызова Codex</summary>
+      <div class="faq-body">При настройке <code>brain.provider: codex</code>укажите в <code>brain.model</code> доступный идентификатор модели (например, <code>gpt-6.1-sol</code>) или оставьте поле пустым для автоматического выбора. <code>gpt-5.5</code> также поддерживается при наличии в каталоге аккаунта. Выполните <code>codex login</code> и выберите Sign in with ChatGPT. Вход с ключом API не поддерживается. <code>codex login</code>. Эта версия Sellbird поддерживает Codex CLI на macOS и Linux. В Windows используйте Claude. Команда <code>sellbird status --check</code> проверит подключение и изоляцию среды.</div>
+    </details>
+
+    <details>
+      <summary>Aura не находит контакты</summary>
+      <div class="faq-body">Проверьте профиль клиента в sellbird.yaml, географию, должности и отрасли. Уточните критерии и повторите поиск.</div>
+    </details>
+  </div>
+</div>
+
+</div>
+</main>
+
+<nav class="navlist" aria-label="Aura">
+  <button type="button" aria-label="Today" class="navitem on" data-place="today" onclick="goTab('today')" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span class="lbl" aria-hidden="true">Сегодня</span><span class="nav-count" id="nav-today"></span></button>
+  <button type="button" class="navitem" data-place="outbound" onclick="goTab('outbound')" aria-label="Outbound"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span class="lbl" aria-hidden="true">Исходящие</span><span class="nav-count" id="nav-outbound"></span></button>
+  <button type="button" class="navitem" data-place="inbound" onclick="goTab('inbound')" aria-label="Inbound"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h4.5l1 2h5l1-2H20"/></svg><span class="lbl" aria-hidden="true">Входящие</span><span class="nav-count" id="nav-inbound"></span></button>
+  <button type="button" aria-label="People" class="navitem" data-place="people" onclick="goTab('people')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg><span class="lbl" aria-hidden="true">Контакты</span></button>
+  <button type="button" aria-label="Calendar" class="navitem" data-place="calendar" onclick="goTab('calendar')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3.5v4M16 3.5v4"/></svg><span class="lbl" aria-hidden="true">Календарь</span></button>
+  <button type="button" aria-label="Numbers" class="navitem" data-place="numbers" onclick="goTab('numbers')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="lbl" aria-hidden="true">Аналитика</span></button>
+  <button type="button" aria-label="Set up" class="navitem" data-place="setup" onclick="goTab('setup')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM14 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"/></svg><span class="lbl" aria-hidden="true">Настройки</span><span class="nav-count" id="nav-setup"></span></button>
+</nav>
+
+</div>
+</div>
+
+<script src="/static/skin.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/aura.js"></script><script src="/static/ru.js"></script></body>
+</html>
