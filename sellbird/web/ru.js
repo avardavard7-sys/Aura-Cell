@@ -895,7 +895,7 @@ const more={
  "from now on.": "с этого момента.",
  "turned off.": "выключено.",
  "could not update that signal.": "Не удалось изменить этот сигнал.",
- "in .env ·": "в .env ·",
+ "in .env ·": "вводится в «Настройки → Отправка и ключи» ·",
  "get a key": "получить ключ",
  "pricing it…": "Считаем стоимость…",
  "could not estimate.": "Не удалось оценить стоимость.",
@@ -1954,7 +1954,13 @@ const more={
  "in codex, start a new session and ask: \"open sellbird\".": "В Codex начните новый сеанс и спросите: «Open Sellbird».",
  "if claude code is open, restart it.": "Если Claude Code открыт, перезапустите его.",
  "quit claude desktop completely (cmd+q on a mac, file > exit on windows) and open it again to load it.": "Полностью закройте приложение Claude (в Windows: меню File → Exit, на Mac: Cmd+Q) и откройте его снова, чтобы изменения вступили в силу.",
- "restart codex to pick it up.": "Перезапустите Codex, чтобы изменения вступили в силу."
+ "restart codex to pick it up.": "Перезапустите Codex, чтобы изменения вступили в силу.",
+ "businesses from 2gis around each city: address, category, rating and review count, plus phone and website when your key includes contacts. the strongest source for kazakhstan, russia and central asia.": "Компании из 2ГИС по каждому городу: адрес, категория, рейтинг и число отзывов, а также телефон и сайт, если в вашем ключе включены контакты. Самый сильный источник для Казахстана, России и Центральной Азии.",
+ "billed by 2gis under your own key; sellbird adds nothing": "оплачивается в 2ГИС по вашему ключу; Aura ничего не добавляет",
+ "demo key from 2gis: 10 results a page, a limited number of requests": "демо-ключ 2ГИС: 10 результатов на страницу, число запросов ограничено",
+ "phone and website come only with a key that has the contacts option. 2gis has no organic rank, so no rank signals are recorded.": "Телефон и сайт приходят только с ключом, в котором включены контакты. В 2ГИС нет позиций поисковой выдачи, поэтому сигналы позиций не записываются.",
+ "2gis": "2ГИС",
+ "twogis": "2ГИС"
 };
 for(const k in more)if(!words.has(k))words.set(k,more[k]);
 const key=s=>s.trim().replace(/\s+/g,' ');

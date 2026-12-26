@@ -1,7 +1,7 @@
 Aura • русское оформление Sellbird 0.5.0 • 26 декабря 2026
 Основа https://github.com/ethanplusai/sellbird/commit/b9787e43dd06f75fb000b42aab8cd611fd93abb4
 Лицензия AGPL-3.0-only. Авторство и условия сохранены в NOTICE и LICENSE.
-Изменены только файлы оформления панели в sellbird/web. Сервер, сценарии работы агентов, настройки, команды и основной app.js оригинальные.
+Отличия от оригинала: оформление и перевод панели (sellbird/web), источник поиска 2ГИС (sellbird/collectors/discover.py), ввод ключей источников в панели (sellbird/dashboard.py, sellbird/web/aura-keys.js), надёжное создание базы при первом запуске (sellbird/state.py) и сборка для Windows (packaging/windows). Сценарии работы агентов, команды и основной app.js оригинальные.
 
 Установка на Windows 11
 Чтобы не затронуть действующую базу, распакуйте в новую папку. Откройте PowerShell в папке с pyproject.toml. Установите Python 3.11 или новее и выполните команды по порядку.

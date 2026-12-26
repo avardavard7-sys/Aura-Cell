@@ -1486,6 +1486,182 @@ class ScavioSearch(ScavioProvider):
         return out
 
 
+class TwoGis(DiscoveryProvider):
+    """2GIS, the business directory people in Kazakhstan, Russia and nearby
+    countries actually use.
+
+    Searches the 2GIS Places API around a point, page by page. A key without
+    the paid contacts option returns names, addresses, categories and ratings
+    but no phone or website, so "no website" is only recorded when 2GIS sent
+    the contact block and it held none.
+    """
+
+    key = "twogis"
+    needs_coordinates = True
+    label = "2GIS"
+    kind = "listings"
+    blurb = ("Businesses from 2GIS around each city: address, category, rating "
+             "and review count, plus phone and website when your key includes "
+             "contacts. The strongest source for Kazakhstan, Russia and Central Asia.")
+    cost_note = "billed by 2GIS under your own key; Sellbird adds nothing"
+    free_tier = "demo key from 2GIS: 10 results a page, a limited number of requests"
+    signup_url = "https://dev.2gis.com"
+    env_keys = ("twogis_api_key",)
+    caveat = ("Phone and website come only with a key that has the contacts "
+              "option. 2GIS has no organic rank, so no rank signals are recorded.")
+
+    API = "https://catalog.api.2gis.com/3.0/items"
+    FIELDS = "items.point,items.contact_groups,items.rubrics,items.reviews,items.org"
+    PAGE_SIZE = 10       # the most a demo key accepts
+    MAX_PAGES = 5
+    MAX_RADIUS_M = 40000
+    MIN_INTERVAL = 0.25
+
+    def __init__(self):
+        self._last_call = 0.0
+
+    def _page_count(self, query: DiscoveryQuery) -> int:
+        return max(1, min(self.MAX_PAGES, -(-query.limit // self.PAGE_SIZE)))
+
+    @classmethod
+    def point_and_radius(cls, coordinate: str) -> tuple[str, int] | None:
+        """"51.1694,71.4491,40" -> ("71.4491,51.1694", 40000).
+
+        2GIS writes a point as longitude first, and caps a radius at 40 km.
+        """
+        parts = [p.strip() for p in (coordinate or "").split(",")]
+        if len(parts) < 2:
+            return None
+        try:
+            lat, lng = float(parts[0]), float(parts[1])
+            radius_km = float(parts[2]) if len(parts) > 2 and parts[2] else 40.0
+        except ValueError:
+            return None
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return None
+        if not math.isfinite(radius_km) or radius_km <= 0:
+            radius_km = 40.0
+        return f"{lng},{lat}", int(min(cls.MAX_RADIUS_M, max(1.0, radius_km) * 1000))
+
+    @staticmethod
+    def _contacts(item: dict) -> tuple[str, str, bool]:
+        """(phone, website, whether 2GIS sent the contact block at all)."""
+        groups = item.get("contact_groups")
+        if not isinstance(groups, list):
+            return "", "", False
+        phone = site = ""
+        for group in groups:
+            contacts = group.get("contacts") if isinstance(group, dict) else None
+            for contact in contacts if isinstance(contacts, list) else []:
+                if not isinstance(contact, dict):
+                    continue
+                kind = contact.get("type")
+                if kind == "phone" and not phone:
+                    value = contact.get("value") or contact.get("text") or ""
+                    phone = value if isinstance(value, str) else ""
+                elif kind == "website" and not site:
+                    # `value` is a 2GIS redirect link; the real address is in
+                    # `url`, or as bare text.
+                    for field in ("url", "text", "value"):
+                        value = contact.get(field)
+                        if (isinstance(value, str) and value.strip()
+                                and "2gis." not in normalize_domain(value)):
+                            site = value.strip()
+                            break
+        return phone, site, True
+
+    async def _get(self, client, env, params: dict) -> list[dict]:
+        wait = self._last_call + self.MIN_INTERVAL - time.monotonic()
+        if wait > 0:
+            await asyncio.sleep(wait)
+        self._last_call = time.monotonic()
+        try:
+            r = await client.get(self.API, params=dict(params, key=env["twogis_api_key"]))
+        except httpx.HTTPError:
+            raise RuntimeError("2GIS: request failed; try again later") from None
+        # Never put response bodies or the request URL in logs: both carry the key.
+        try:
+            data = r.json()
+        except ValueError:
+            data = None
+        meta = data.get("meta") if isinstance(data, dict) else None
+        code = meta.get("code") if isinstance(meta, dict) else None
+        if not isinstance(code, int) or isinstance(code, bool):
+            code = r.status_code
+        if code == 404:
+            return []            # 2GIS answers "nothing found" with a 404
+        if code in (401, 403, 429):
+            reasons = {401: "invalid API key", 403: "key refused or its limit is used up",
+                       429: "rate limit reached"}
+            raise ProviderExhausted(f"2GIS {code}: {reasons[code]}")
+        if code >= 400 or r.status_code >= 400:
+            raise RuntimeError(f"2GIS {code}: request failed")
+        result = data.get("result") if isinstance(data, dict) else None
+        items = result.get("items") if isinstance(result, dict) else None
+        if not isinstance(items, list) or any(not isinstance(i, dict) for i in items):
+            raise RuntimeError("2GIS: invalid response")
+        return items
+
+    async def fetch(self, client, env, query):
+        self.last_cost = 0.0
+        self.last_error = self.stop_reason = ""
+        self.complete = True
+        area = self.point_and_radius(query.coordinate)
+        params = {"type": "branch", "fields": self.FIELDS, "page_size": self.PAGE_SIZE}
+        if area:
+            params.update(q=query.term, point=area[0], radius=area[1])
+        else:
+            params.update(q=query.keyword())
+
+        out: list[Business] = []
+        for page in range(1, self._page_count(query) + 1):
+            try:
+                items = await self._get(client, env, dict(params, page=page))
+            except Exception as e:
+                self.complete = False
+                self.last_error = str(e)
+                if isinstance(e, ProviderExhausted):
+                    self.stop_reason = str(e)
+                if not out:
+                    raise
+                logger.warning("twogis: page %d of %r failed, keeping %d results: %s",
+                               page, query.keyword(), len(out), e)
+                break
+            for item in items:
+                name = item.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    continue
+                phone, site, has_contacts = self._contacts(item)
+                firm_id = str(item.get("id") or "").split("_")[0]
+                rubrics = item.get("rubrics")
+                category = ""
+                if isinstance(rubrics, list) and rubrics and isinstance(rubrics[0], dict):
+                    category = rubrics[0].get("name") or ""
+                reviews = item.get("reviews") if isinstance(item.get("reviews"), dict) else {}
+                rating = reviews.get("general_rating")
+                count = reviews.get("general_review_count")
+                address = item.get("address_name") or item.get("full_name") or ""
+                out.append(Business(
+                    name=name.strip(),
+                    domain=normalize_domain(site),
+                    website=site,
+                    phone=phone,
+                    address=address if isinstance(address, str) else "",
+                    location=query.location,
+                    category=category if isinstance(category, str) else "",
+                    rating=rating if isinstance(rating, (int, float)) and not isinstance(rating, bool) else None,
+                    review_count=count if isinstance(count, int) and not isinstance(count, bool) else None,
+                    # Unknown, not "none", when the key has no contacts option.
+                    has_website=bool(site) if has_contacts else None,
+                    external_id=f"2gis:{firm_id}" if firm_id else "",
+                    source_url=f"https://2gis.ru/firm/{firm_id}" if firm_id else site,
+                    provider=self.key,
+                ))
+            if len(items) < self.PAGE_SIZE or len(out) >= query.limit:
+                break
+        return out[:query.limit]
+
+
 PROVIDERS: dict[str, DiscoveryProvider] = {
     p.key: p for p in (
         OpenStreetMap(),
@@ -1496,6 +1672,7 @@ PROVIDERS: dict[str, DiscoveryProvider] = {
         Serper(),
         ScavioMaps(),
         ScavioSearch(),
+        TwoGis(),
     )
 }
 

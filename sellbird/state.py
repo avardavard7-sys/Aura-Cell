@@ -9,8 +9,11 @@ list tracked with SQLite's ``PRAGMA user_version`` so existing user DBs
 upgrade cleanly in place.
 """
 
+import asyncio
 import json
+import sqlite3
 import uuid
+import weakref
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, date, timedelta, timezone
@@ -714,6 +717,28 @@ _CONVERSATION_COLUMNS = frozenset({
 })
 
 
+_MIGRATION_LOCKS: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+
+
+def _migration_lock(db_path: str) -> asyncio.Lock:
+    """The lock for one database in the running event loop."""
+    locks = _MIGRATION_LOCKS.setdefault(asyncio.get_running_loop(), {})
+    return locks.setdefault(db_path, asyncio.Lock())
+
+
+def _sql_statements(script: str):
+    """A migration script, one complete statement at a time (a trigger body
+    keeps its inner semicolons)."""
+    buffer = ""
+    for line in script.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            yield buffer
+            buffer = ""
+    if any(part.strip() and not part.strip().startswith("--") for part in buffer.splitlines()):
+        yield buffer
+
+
 class StateManager:
     def __init__(self, db_path: str | None = None):
         if not db_path:
@@ -750,12 +775,47 @@ class StateManager:
 
             async with db.execute("PRAGMA user_version") as cursor:
                 (version,) = await cursor.fetchone()
+            if version >= len(MIGRATIONS):
+                return
 
-            for target, script in enumerate(MIGRATIONS, start=1):
-                if version < target:
-                    await db.executescript(script)
-                    await db.execute(f"PRAGMA user_version = {target}")
-                    await db.commit()
+            # One migrator at a time in this process: the dashboard answers
+            # several requests at once on a first start, and each calls here.
+            async with _migration_lock(self.db_path):
+                for target, script in enumerate(MIGRATIONS, start=1):
+                    await self._migrate_to(db, target, script)
+
+    @staticmethod
+    async def _migrate_to(db, target: int, script: str) -> None:
+        """Apply one migration and record it, all or nothing.
+
+        The step and its version number commit together, so a request that
+        is cancelled mid-way (a page reload during the first start) or a
+        second process migrating at the same moment leaves either the old
+        schema or the new one, never half of a step with the old number.
+        A database left like that by an earlier run is healed here: a
+        column or table the interrupted step already made is not an error.
+        """
+        await db.execute("BEGIN IMMEDIATE")
+        try:
+            async with db.execute("PRAGMA user_version") as cursor:
+                (version,) = await cursor.fetchone()
+            if version < target:
+                for statement in _sql_statements(script):
+                    try:
+                        await db.execute(statement)
+                    except sqlite3.OperationalError as e:
+                        text = str(e)
+                        if "duplicate column name" in text or "already exists" in text:
+                            continue
+                        raise
+                await db.execute(f"PRAGMA user_version = {target}")
+            await db.commit()
+        except BaseException:
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+            raise
 
     # ── Companies ──
 

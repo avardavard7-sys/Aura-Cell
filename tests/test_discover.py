@@ -1770,3 +1770,106 @@ async def test_osm_maps_food_and_drink_terms():
     assert provider._tags("esnaf lokantası") == ["amenity=restaurant"]
     assert provider._tags("meyhane") == ["amenity=restaurant", "amenity=bar"]
     assert provider._tags("kafe") == ["amenity=cafe"]
+
+
+# ── 2GIS ──────────────────────────────────────────────────────────────
+
+
+def _twogis_item(n, *, contacts=True, site="https://shop%d.kz"):
+    item = {
+        "id": f"7000000100000{n:04d}_hash", "name": f"Shop {n}", "address_name": f"Abay {n}",
+        "rubrics": [{"name": "Кафе"}],
+        "reviews": {"general_rating": 4.5, "general_review_count": 10 + n},
+    }
+    if contacts:
+        group = [{"type": "phone", "value": f"+7701000{n:04d}"}]
+        if site:
+            group.append({"type": "website", "value": "https://link.2gis.com/x", "url": site % n})
+        item["contact_groups"] = [{"contacts": group}]
+    return item
+
+
+def _twogis_page(items, code=200):
+    return {"meta": {"code": code}, "result": {"items": items, "total": len(items)}}
+
+
+@pytest.mark.asyncio
+async def test_twogis_adapter_searches_around_the_point_and_never_logs_the_key():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json=_twogis_page([_twogis_item(1), _twogis_item(2, site="")]))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        out = await D.TwoGis().fetch(client, {"twogis_api_key": "k"}, D.DiscoveryQuery(
+            term="кафе", location="Астана", coordinate="51.1694,71.4491,40", limit=10))
+
+    params = seen[0].url.params
+    assert seen[0].url.host == "catalog.api.2gis.com" and seen[0].url.path == "/3.0/items"
+    assert params["q"] == "кафе" and params["key"] == "k"
+    assert params["point"] == "71.4491,51.1694" and params["radius"] == "40000"   # longitude first
+    first, second = out
+    assert first.name == "Shop 1" and first.domain == "shop1.kz" and first.has_website is True
+    assert first.phone == "+77010000001" and first.category == "Кафе"
+    assert first.rating == 4.5 and first.review_count == 11
+    assert first.external_id == "2gis:70000001000000001" and first.provider == "twogis"
+    assert second.domain == "" and second.has_website is False   # contacts sent, no site among them
+
+
+@pytest.mark.asyncio
+async def test_twogis_without_contacts_leaves_the_website_unknown():
+    def handler(request):
+        return httpx.Response(200, json=_twogis_page([_twogis_item(1, contacts=False)]))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        out = await D.TwoGis().fetch(client, {"twogis_api_key": "k"},
+                                     D.DiscoveryQuery(term="кафе", coordinate="51.1,71.4,10"))
+    assert out[0].has_website is None and out[0].phone == ""
+
+
+@pytest.mark.asyncio
+async def test_twogis_pages_until_the_limit_and_keeps_earlier_pages_on_a_failure():
+    pages = []
+
+    def handler(request):
+        page = int(request.url.params["page"])
+        pages.append(page)
+        if page == 3:
+            return httpx.Response(200, json={"meta": {"code": 403, "error": {"message": "limit"}}})
+        return httpx.Response(200, json=_twogis_page([_twogis_item(page * 100 + i) for i in range(10)]))
+
+    provider = D.TwoGis()
+    provider.MIN_INTERVAL = 0
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        out = await provider.fetch(client, {"twogis_api_key": "k"},
+                                   D.DiscoveryQuery(term="кафе", coordinate="51.1,71.4,10", limit=50))
+    assert pages == [1, 2, 3] and len(out) == 20
+    assert provider.complete is False and provider.stop_reason.startswith("2GIS 403")
+
+
+@pytest.mark.asyncio
+async def test_twogis_nothing_found_is_empty_and_a_refused_key_stops_the_run():
+    def not_found(request):
+        return httpx.Response(404, json={"meta": {"code": 404, "error": {"message": "Results not found"}}})
+
+    def refused(request):
+        return httpx.Response(200, json={"meta": {"code": 403, "error": {"message": "key=secret"}}})
+
+    query = D.DiscoveryQuery(term="кафе", coordinate="51.1,71.4,10")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(not_found)) as client:
+        assert await D.TwoGis().fetch(client, {"twogis_api_key": "k"}, query) == []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(refused)) as client:
+        with pytest.raises(D.ProviderExhausted) as error:
+            await D.TwoGis().fetch(client, {"twogis_api_key": "secret"}, query)
+    assert "secret" not in str(error.value)
+
+
+@pytest.mark.parametrize("coordinate, expected", [
+    ("51.1694,71.4491,40", ("71.4491,51.1694", 40000)),
+    ("51.1694,71.4491,100", ("71.4491,51.1694", 40000)),   # 2GIS caps a radius at 40 km
+    ("51.1694,71.4491", ("71.4491,51.1694", 40000)),
+    ("91,71,5", None), ("", None), ("x,y", None),
+])
+def test_twogis_point_is_longitude_first(coordinate, expected):
+    assert D.TwoGis.point_and_radius(coordinate) == expected

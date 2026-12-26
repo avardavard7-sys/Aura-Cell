@@ -617,6 +617,12 @@ def _current_provider() -> str:
         return "instantly"
 
 
+# Keys of the sources that find businesses, saved from the dashboard like the
+# mail and verification keys (Set up, Sending and keys).
+DISCOVERY_ENV_KEYS = ("TWOGIS_API_KEY", "SERPER_API_KEY", "TINYFISH_API_KEY", "SCAVIO_API_KEY",
+                      "DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD")
+
+
 @app.get("/api/settings")
 async def get_settings():
     """Get current settings — presence flags only for secrets, never raw values."""
@@ -629,6 +635,7 @@ async def get_settings():
         "IMAP_HOST", "IMAP_PORT", "IMAP_USERNAME", "IMAP_PASSWORD",
         "M365_CLIENT_ID", "M365_TENANT_ID",
         "REOON_API_KEY", "ZEROBOUNCE_API_KEY", "HUNTER_API_KEY",
+        *DISCOVERY_ENV_KEYS,
     ]
     for key in all_keys:
         if key not in env_vars:
@@ -668,6 +675,8 @@ async def get_settings():
         "reoon_api_key_set": is_set("REOON_API_KEY"),
         "zerobounce_api_key_set": is_set("ZEROBOUNCE_API_KEY"),
         "hunter_api_key_set": is_set("HUNTER_API_KEY"),
+        # Keys for finding businesses: presence only, like every other secret.
+        "discovery_keys_set": {key: is_set(key) for key in DISCOVERY_ENV_KEYS},
     }
 
 
@@ -688,7 +697,8 @@ async def save_env_settings(request: Request):
                      "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD",
                      "IMAP_HOST", "IMAP_PORT", "IMAP_USERNAME", "IMAP_PASSWORD",
                      "M365_CLIENT_ID", "M365_TENANT_ID",
-                     "REOON_API_KEY", "ZEROBOUNCE_API_KEY", "HUNTER_API_KEY"]:
+                     "REOON_API_KEY", "ZEROBOUNCE_API_KEY", "HUNTER_API_KEY",
+                     *DISCOVERY_ENV_KEYS]:
             if key in data and data[key] is not None:
                 value = data[key]
                 if isinstance(value, bool) or not isinstance(value, (str, int, float)):
@@ -712,7 +722,9 @@ async def save_env_settings(request: Request):
                 return {"success": False, "message": "Could not write .env file."}
             # The sign-in clients take effect now, so the Inboxes tab can sign in
             # without a restart (load_dotenv never overwrites a value already set).
-            for key in ("GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "M365_CLIENT_ID", "M365_TENANT_ID"):
+            # Discovery keys too, so a source is ready the moment its key is saved.
+            for key in ("GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "M365_CLIENT_ID", "M365_TENANT_ID",
+                        *DISCOVERY_ENV_KEYS):
                 if key in updates:
                     os.environ[key] = updates[key]
     return {"success": True}
