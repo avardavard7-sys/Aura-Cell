@@ -128,8 +128,18 @@ function tidyLog() {
   new MutationObserver(apply).observe(view, {childList: true, characterData: true, subtree: true});
 }
 
+// Имена скачиваемых файлов начинаются с aura-.
+function renameDownloads() {
+  const original = window.downloadCsv;
+  if (typeof original !== 'function' || original.auraNamed) return;
+  const named = function (url, name, button) { return original.call(this, url, String(name).replace(/^sellbird/i, 'aura'), button); };
+  named.auraNamed = true;
+  window.downloadCsv = named;
+}
+
 function watch() {
   tidyLog();
+  renameDownloads();
   const agentScreen = document.getElementById('agent');
   if (agentScreen) {
     let on = agentScreen.classList.contains('active');

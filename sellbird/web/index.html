@@ -55,7 +55,7 @@
   <div class="card" style="max-width:500px;width:100%">
     <h2>Панель заблокирована</h2>
     <p class="lede" id="lock-reason" role="alert"></p>
-    <p class="lede">Откройте ссылку, которую команда <code>sellbird dashboard</code> вывела в терминале. Чтобы получить её снова, выполните <code>sellbird dashboard --url</code> или вставьте ключ из файла <code>data/dashboard-token</code>:</p>
+    <p class="lede">Закройте эту вкладку и откройте Aura ярлыком на рабочем столе: панель откроется уже со входом. Либо вставьте ключ из файла <code>data/dashboard-token</code> в папке данных Aura:</p>
     <form onsubmit="unlockWithToken(event)" class="form-row">
       <div class="form-group" style="margin-bottom:0">
         <label class="form-label" for="lock-token">Ключ доступа к панели</label>
@@ -257,7 +257,7 @@
       <h1 tabindex="-1">Отписки и ошибки доставки</h1>
       <p>Кому Aura больше не будет писать и по какой причине.</p>
     </div>
-    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="downloadCsv('/api/export/suppressions.csv', 'sellbird-never-email.csv', this)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Выгрузить</button></div>
+    <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="downloadCsv('/api/export/suppressions.csv', 'aura-never-email.csv', this)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Выгрузить</button></div>
   </div>
   <div id="neveremail-body"></div>
 </div>
@@ -484,12 +484,12 @@
   <div class="subhead">Отправка</div>
   <div id="sending-mode-card"></div>
 
-  <div class="subhead">Почтовый сервис <span class="hint">Активный сервис: <b id="active-provider">…</b>. Задайте параметр <code>channels.email.provider</code> в <code>sellbird.yaml</code> значением gmail, microsoft, smtp или instantly</span></div>
+  <div class="subhead">Почтовый сервис <span class="hint">Активный сервис: <b id="active-provider">…</b>. Он переключается сам, когда вы подключаете почту карточкой «Быстрое подключение почты» выше</span></div>
   <div class="card">
     <div class="settings-row">
       <div>
         <h3>Gmail / Google Workspace <span class="tag accent">Рекомендуется</span> <span id="gmail-status" class="email-tag"></span></h3>
-        <p class="desc">Используйте почту на отдельном домене. В Google Cloud Console откройте Gmail API и создайте клиент OAuth типа Desktop app. Введите идентификатор и секрет, сохраните и войдите через «Настройки → Почтовые ящики» или выполните команду <code>sellbird gmail auth</code>).</p>
+        <p class="desc">Используйте почту на отдельном домене. В Google Cloud Console откройте Gmail API и создайте клиент OAuth типа Desktop app. Введите идентификатор и секрет, сохраните и войдите через «Настройки → Почтовые ящики».</p>
       </div>
       <div class="fields">
         <div class="form-group"><label class="form-label" for="gmail-id">Идентификатор клиента</label>
@@ -540,7 +540,7 @@
     <div class="settings-row">
       <div>
         <h3>Microsoft 365 / Outlook <span id="m365-status" class="email-tag"></span></h3>
-        <p class="desc">Для подключения Outlook используется OAuth. Откройте <a href="https://entra.microsoft.com" target="_blank" rel="noopener noreferrer">Entra</a> и в разделе App registrations зарегистрируйте приложение для своей организации. Укажите адрес перенаправления <code>http://localhost:8766</code> с типом Public client/native. Вставьте оба идентификатора, сохраните и войдите через «Настройки → Почтовые ящики» (или выполните <code>sellbird microsoft auth</code>). Секрет клиента не нужен.</p>
+        <p class="desc">Для подключения Outlook используется OAuth. Откройте <a href="https://entra.microsoft.com" target="_blank" rel="noopener noreferrer">Entra</a> и в разделе App registrations зарегистрируйте приложение для своей организации. Укажите адрес перенаправления <code>http://localhost:8766</code> с типом Public client/native. Вставьте оба идентификатора, сохраните и войдите через «Настройки → Почтовые ящики». Секрет клиента не нужен.</p>
       </div>
       <div class="fields">
         <div class="form-group"><label class="form-label" for="m365-client">Идентификатор приложения</label>
@@ -661,11 +661,6 @@
   </div>
 
   <div class="help-section">
-    <h2>Новости и обновления</h2>
-    <p>Новости, обновления и планы разработчиков в X <a href="https://x.com/sellbirdagent" target="_blank" rel="noopener">Подписаться на @sellbirdagent</a>. Вопросы и сообщения об ошибках оставляйте в <a href="https://github.com/ethanplusai/sellbird/issues" target="_blank" rel="noopener">GitHub issues</a>.</p>
-  </div>
-
-  <div class="help-section">
     <h2>Начало работы</h2>
     <p>Выполните три шага.</p>
     <pre>1. Подключите почту в разделе «Настройки → Отправка и ключи». 2. Расскажите Aura о продукте через агента или командную строку. 3. В разделе «Настройки → Автоматизация» запустите Aura.</pre>
@@ -727,11 +722,6 @@
     <h2>Частые проблемы</h2>
 
     <details>
-      <summary>"command not found: sellbird"</summary>
-      <div class="faq-body">Активируйте виртуальное окружение <code>source .venv/bin/activate</code></div>
-    </details>
-
-    <details>
       <summary>Ошибка 401 в API Instantly</summary>
       <div class="faq-body">Проверьте ключ API и наличие доступа к API на вашем тарифе.</div>
     </details>
@@ -743,7 +733,7 @@
 
     <details>
       <summary>Ошибка вызова Codex</summary>
-      <div class="faq-body">При настройке <code>brain.provider: codex</code>укажите в <code>brain.model</code> доступный идентификатор модели (например, <code>gpt-6.1-sol</code>) или оставьте поле пустым для автоматического выбора. <code>gpt-5.5</code> также поддерживается при наличии в каталоге аккаунта. Выполните <code>codex login</code> и выберите Sign in with ChatGPT. Вход с ключом API не поддерживается. <code>codex login</code>. Эта версия Sellbird поддерживает Codex CLI на macOS и Linux. В Windows используйте Claude. Команда <code>sellbird status --check</code> проверит подключение и изоляцию среды.</div>
+      <div class="faq-body">При настройке <code>brain.provider: codex</code>укажите в <code>brain.model</code> доступный идентификатор модели (например, <code>gpt-6.1-sol</code>) или оставьте поле пустым для автоматического выбора. <code>gpt-5.5</code> также поддерживается при наличии в каталоге аккаунта. Выполните <code>codex login</code> и выберите Sign in with ChatGPT. Вход с ключом API не поддерживается. <code>codex login</code>. Эта версия Sellbird поддерживает Codex CLI на macOS и Linux. В Windows используйте Claude. Состояние подключения показано в разделе «Настройки → Подключение и права».</div>
     </details>
 
     <details>

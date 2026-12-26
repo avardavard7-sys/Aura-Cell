@@ -2105,3 +2105,7 @@ html:not([data-theme=dark]) .logo{background-color:#17295f;color:white;border-ra
 html[data-theme=dark] .section-head{background:rgba(9,14,46,.68);padding:16px 20px;border-radius:18px;border:1px solid var(--line)}
 html[data-theme=dark] .navlist{background:rgba(9,14,46,.94);backdrop-filter:blur(20px)}
 @media(max-width:640px){html[data-theme=dark] .section-head{padding:14px}.brandrow .logo{width:82px}}
+
+/* Aura: без ссылок на канал исходного проекта */
+.follow-link{display:none!important}
+.row:has(.follow-link){display:none!important}

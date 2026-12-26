@@ -1981,7 +1981,13 @@ for(const k in more)if(!words.has(k))words.set(k,more[k]);
 const key=s=>s.trim().replace(/\s+/g,' ');
 // Название продукта в панели везде Aura. Команды, имена файлов и настроек
 // (sellbird status, sellbird.yaml) пишутся строчными буквами и не меняются.
-const brand=v=>v.replace(/\bSellbird\b/g,'Aura');
+const brand=v=>v.replace(/(^|\s)(в|in) sellbird(?:\.local)?\.yaml\b/g,'$1в файле настроек').replace(/\bsellbird(?:\.local)?\.yaml\b/g,'файл настроек').replace(/\bdata\/sellbird\.db\b/g,'data/ (база данных)').replace(/\bdata\/sellbird\.log\b/g,'data/ (журнал)')
+ .replace(/^sellbird warmup$/,'проверку прогрева в разделе «Домены и почтовые записи»')
+ .replace(/\bSellbird(?!-Signature)\b/g,'Aura');
+// Имена файлов и команд внутри <code>: показываем по смыслу, без технического имени.
+const codeBrand=v=>v.replace(/\bsellbird(?:\.local)?\.yaml\b/g,'файл настроек')
+ .replace(/\bdata\/sellbird\.db\b/g,'data/ (база данных)').replace(/\bdata\/sellbird\.log\b/g,'data/ (журнал)')
+ .replace(/^sellbird warmup$/,'проверку прогрева в разделе «Домены и почтовые записи»');
 // Статус в шапке: речь об агенте (Claude), а не о самой программе.
 words.set('agent not connected','Агент ещё не обращался');
 words.set('agent cut off','Доступ агента отключён');
@@ -1995,6 +2001,8 @@ const rules=[
  [/^Added Sellbird to (Claude Code|Claude desktop|Codex)\. (.+)$/,(_,n,r)=>'Sellbird добавлен в '+n+'. '+pieces(r,1)],
  [/^Removed Sellbird from (Claude Code|Claude desktop|Codex)\. (.+)$/,(_,n,r)=>'Sellbird убран из '+n+'. '+pieces(r,1)],
  [/^(Claude Code|Claude desktop|Codex) is connected already\.$/,(_,n)=>n+': уже подключено.'],
+ [/^Or in sellbird(?:\.local)?\.yaml:$/,()=>'Или в файле настроек:'],
+ [/^(.*)sellbird\.local\.yaml(.*)$/,(_,a,b)=>{const u=a+'sellbird.yaml'+b;return words.get(u.toLowerCase())||pieces(u,1)}],
  [/^Review (\d+) signals?$/,(_,n)=>'Проверить сигналы: '+n],
  [/^Found (\d+) new contacts?$/,(_,n)=>'Aura нашла новых контактов: '+n],
  [/^Wrote “(.*)” for (\d+) contacts?$/,(_,c,n)=>'Написана кампания «'+c+'», контактов: '+n],
@@ -2073,6 +2081,7 @@ const resultSelector='#companies-list table tbody td:not(:first-child):not(:last
 let translator=null;
 function translate(n,attr){
  const e=attr?n:n.parentElement;
+ if(!attr&&e&&n.isConnected&&/sellbird/.test(n.data)&&e.closest('code,kbd')&&!e.closest('pre,#add-cmd,#log-viewer')){const t=codeBrand(n.data);if(t!==n.data)n.data=t;return}
  if(!e||!n.isConnected||(e.closest('.rowmain')&&!e.closest('#setup'))||e.closest('pre,code,kbd,textarea,script,style,[contenteditable],.thread,.mail-body,.email-body,.draft-body,.message-body,.log-body,.cell-main,.cell-sub,.who,option:not([value]),[download]'))return;
  const raw=attr?n.getAttribute(attr):n.data;
  if(!raw||(!attr&&processed.get(n)===raw))return;
