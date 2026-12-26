@@ -1,0 +1,132 @@
+# Сборка Aura для Windows: папка со встроенным Python (ничего ставить не нужно),
+# архив и установщик. Готовые файлы публикуются в релизе "aura-windows".
+name: windows-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "sellbird/**"
+      - "prompts/**"
+      - "skills/**"
+      - "sellbird.yaml"
+      - "pyproject.toml"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-build.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: true
+
+env:
+  PY_VERSION: "3.12.10"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PY_VERSION }}
+
+      - name: Встроенный Python
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force dist\Aura\python | Out-Null
+          $url = "https://www.python.org/ftp/python/$env:PY_VERSION/python-$env:PY_VERSION-embed-amd64.zip"
+          Invoke-WebRequest $url -OutFile python-embed.zip
+          Expand-Archive python-embed.zip -DestinationPath dist\Aura\python
+          $pth = Get-ChildItem dist\Aura\python\python*._pth | Select-Object -First 1
+          $zip = (Get-ChildItem dist\Aura\python\python*.zip | Select-Object -First 1).Name
+          Set-Content -Path $pth.FullName -Encoding ascii -Value @($zip, ".", "Lib\site-packages", "import site")
+
+      - name: Программа и зависимости
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $site = "dist\Aura\python\Lib\site-packages"
+          python -m pip install --no-warn-script-location --target $site .
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+          if (Test-Path "$site\bin") { Remove-Item -Recurse -Force "$site\bin" }
+          # Исходные настройки, с которых программа заполняет папку пользователя.
+          $share = "dist\Aura\python\share\sellbird"
+          New-Item -ItemType Directory -Force "$share\prompts", "$share\skills" | Out-Null
+          Copy-Item sellbird.yaml, .env.example $share
+          Copy-Item prompts\*.md "$share\prompts"
+          Copy-Item skills\*.md "$share\skills"
+          New-Item -ItemType Directory -Force dist\Aura\app | Out-Null
+          Copy-Item packaging\windows\aura_launch.py dist\Aura\app
+          Copy-Item packaging\windows\Aura.bat, packaging\windows\Aura-setup.bat, packaging\windows\Aura-cmd.bat, packaging\windows\sellbird.cmd, packaging\windows\README-RU.txt dist\Aura
+          Copy-Item LICENSE, NOTICE dist\Aura
+
+      - name: Проверка сборки
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $py = "dist\Aura\python\python.exe"
+          & $py -P -c "import sellbird, fastapi, uvicorn, pystray, PIL, keyring; from sellbird import paths; print('home:', paths.PROJECT_ROOT); assert not paths.is_checkout(paths.PACKAGE_ROOT)"
+          if ($LASTEXITCODE -ne 0) { throw "import check failed" }
+          & $py -P -m sellbird --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "sellbird --help failed" }
+          & $py -P dist\Aura\app\aura_launch.py --check
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content "$env:APPDATA\sellbird\data\dashboard-start.log" -ErrorAction SilentlyContinue
+            throw "dashboard did not start"
+          }
+          $page = Invoke-WebRequest http://127.0.0.1:5555/ -UseBasicParsing
+          if ($page.StatusCode -ne 200 -or $page.Content -notmatch "ru\.js") { throw "dashboard page is wrong" }
+          $locked = 0
+          try { Invoke-WebRequest http://127.0.0.1:5555/api/stats -UseBasicParsing | Out-Null } catch { $locked = [int]$_.Exception.Response.StatusCode }
+          if ($locked -ne 401) { throw "API must refuse requests without the token, got $locked" }
+          foreach ($f in "sellbird.yaml", ".env.example", "prompts\system.md") {
+            if (-not (Test-Path "$env:APPDATA\sellbird\$f")) { throw "home folder is missing $f" }
+          }
+          Get-Process python, pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+          Write-Host "Сборка работает."
+
+      - name: Архив
+        shell: pwsh
+        run: |
+          Set-Location dist
+          7z a -tzip -mx=7 Aura-Windows.zip Aura | Select-Object -Last 3
+          if ($LASTEXITCODE -ne 0) { throw "zip failed" }
+
+      - name: Установщик
+        id: installer
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          & $iscc packaging\windows\aura.iss | Select-Object -Last 5
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist\Aura-Setup.exe)) { throw "installer failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Windows
+          path: |
+            dist/Aura-Windows.zip
+            dist/Aura-Setup.exe
+          if-no-files-found: error
+
+      - name: Релиз
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @("dist/Aura-Windows.zip")
+          if (Test-Path dist/Aura-Setup.exe) { $files += "dist/Aura-Setup.exe" }
+          gh release delete aura-windows --yes --cleanup-tag 2>$null
+          Start-Sleep -Seconds 3
+          $notes = "Aura для Windows 10/11 (64 бита), Python внутри.`n`nAura-Setup.exe: установщик с ярлыком на рабочем столе.`nAura-Windows.zip: то же без установки, распакуйте и запустите Aura.bat.`n`nСборка из коммита $env:GITHUB_SHA."
+          gh release create aura-windows @files --title "Aura для Windows" --notes $notes --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "release failed" }
