@@ -140,3 +140,24 @@ def test_no_window_only_adds_a_flag_on_windows(monkeypatch):
     assert claude_runtime.no_window() == {}
     monkeypatch.setattr(claude_runtime.os, "name", "nt")
     assert claude_runtime.no_window() == {"creationflags": 0x08000000}
+
+
+def test_an_mcp_client_is_never_given_pythonw(tmp_path):
+    from sellbird import mcp_install
+    (tmp_path / "python.exe").write_bytes(b"")
+    (tmp_path / "pythonw.exe").write_bytes(b"")
+    assert mcp_install.console_python(str(tmp_path / "pythonw.exe")) == str(tmp_path / "python.exe")
+    assert mcp_install.console_python(str(tmp_path / "PythonW.exe")) == str(tmp_path / "python.exe")
+    assert mcp_install.console_python(str(tmp_path / "python.exe")) == str(tmp_path / "python.exe")
+    assert mcp_install.console_python("/usr/bin/python3") == "/usr/bin/python3"
+    lonely = tmp_path / "other"
+    lonely.mkdir()
+    (lonely / "pythonw.exe").write_bytes(b"")
+    assert mcp_install.console_python(str(lonely / "pythonw.exe")) == str(lonely / "pythonw.exe")
+
+
+def test_clean_reply_drops_what_is_not_for_the_user():
+    raw = ("Секунду, проверяю.\n\n<system-reminder>Tools have not been provided.</system-reminder>\n"
+           "<br>\ntool_use: Let me check the setup status.\n\n\n\nГотово.")
+    assert A.clean_reply(raw) == "Секунду, проверяю.\n\nГотово."
+    assert A.clean_reply("Обычный **ответ** с < и > знаками.") == "Обычный **ответ** с < и > знаками."

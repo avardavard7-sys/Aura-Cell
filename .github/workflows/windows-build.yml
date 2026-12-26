@@ -89,6 +89,10 @@ jobs:
           foreach ($f in "sellbird.yaml", ".env.example", "prompts\system.md") {
             if (-not (Test-Path "$env:APPDATA\sellbird\$f")) { throw "home folder is missing $f" }
           }
+          # Связь с данными (MCP) проверяется из pythonw.exe, как её запускает панель.
+          $mcp = Start-Process -FilePath dist\Aura\python\pythonw.exe -ArgumentList '-P', 'packaging\windows\check_mcp.py', 'mcp-check.txt' -Wait -PassThru
+          Get-Content mcp-check.txt
+          if ($mcp.ExitCode -ne 0) { throw "MCP server check failed" }
           Get-Process python, pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
           Write-Host "Сборка работает."
 

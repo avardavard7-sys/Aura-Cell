@@ -98,10 +98,25 @@ class PlannedChange:
     old_json: str = ""
 
 
+def console_python(executable: str) -> str:
+    """The interpreter an MCP client should start.
+
+    On Windows the dashboard runs under pythonw.exe, which has no standard
+    input or output. An MCP server talks over exactly those, so a server
+    started with pythonw.exe never answers: the python.exe beside it is used
+    instead. Anything else is returned as it is."""
+    path = Path(executable)
+    if path.name.lower() == "pythonw.exe":
+        console = path.with_name("python.exe")
+        if console.exists():
+            return str(console)
+    return executable
+
+
 def server_entry() -> dict:
     # -P: the client's working folder never goes on sys.path, so a `sellbird/`
     # folder there (a Sellbird checkout) can't stand in for this package.
-    return {"command": sys.executable, "args": ["-P", "-m", "sellbird", "mcp"],
+    return {"command": console_python(sys.executable), "args": ["-P", "-m", "sellbird", "mcp"],
             "env": {HOME_ENV: str(PROJECT_ROOT)}}
 
 
