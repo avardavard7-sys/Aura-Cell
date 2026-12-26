@@ -1960,10 +1960,33 @@ const more={
  "demo key from 2gis: 10 results a page, a limited number of requests": "демо-ключ 2ГИС: 10 результатов на страницу, число запросов ограничено",
  "phone and website come only with a key that has the contacts option. 2gis has no organic rank, so no rank signals are recorded.": "Телефон и сайт приходят только с ключом, в котором включены контакты. В 2ГИС нет позиций поисковой выдачи, поэтому сигналы позиций не записываются.",
  "2gis": "2ГИС",
- "twogis": "2ГИС"
+ "twogis": "2ГИС",
+ "your email and address-checking keys stay on this computer. add them in sending and keys.": "Ключи почты и проверки адресов хранятся на этом компьютере. Добавьте их в разделе «Отправка и ключи».",
+ "add your google oauth client id and secret in sending and keys, then sign in under set up, inboxes (or run 'sellbird gmail auth').": "Проще всего подключить почту в разделе «Почтовые ящики»: введите адрес и пароль приложения. Другой способ — вход через Google: добавьте идентификатор и секрет клиента Google OAuth в «Отправка и ключи», затем войдите в «Почтовых ящиках».",
+ "add your microsoft 365 client and tenant ids in sending and keys, then sign in under set up, inboxes (or run 'sellbird microsoft auth').": "Добавьте идентификаторы клиента и арендатора Microsoft 365 в разделе «Отправка и ключи», затем войдите в «Почтовых ящиках».",
+ "enter your smtp host, username, and password in sending and keys.": "Подключите почту в разделе «Почтовые ящики»: адрес и пароль приложения.",
+ "enter your instantly api key in settings.": "Введите ключ API Instantly в настройках.",
+ "check addresses before sending": "Проверяйте адреса перед отправкой",
+ "trulyinbox links in this project are affiliate links: the maintainer may earn a commission, at no extra cost to you.": "Ссылки на TrulyInbox в этом проекте партнёрские: автор исходного проекта может получать комиссию, для вас цена не меняется.",
+ "optional. enter your linkedin credentials in settings to enable linkedin prospecting.": "Необязательно. Введите данные входа LinkedIn в настройках, чтобы включить поиск в LinkedIn.",
+ "optional. for javascript-rendered website crawling during training.": "Необязательно. Нужно для чтения сайтов, которые работают на JavaScript, во время обучения.",
+ "a new mailbox needs 2-4 weeks of warmup before cold email, and warmup keeps it out of spam after that. we recommend trulyinbox: connect it and sellbird shows whether your mailbox is warmed.": "Новому ящику нужно 2–4 недели прогрева перед холодной рассылкой, и дальше прогрев помогает не попадать в спам. Рекомендуем TrulyInbox: подключите его, и Aura покажет, прогрет ли ящик.",
+ "sellbird finds both for free: businesses from openstreetmap, people from each company's own site. when the free list runs thin, these are the ones we recommend.": "Aura находит и то и другое бесплатно: компании — в OpenStreetMap, людей — на сайте самой компании. Когда бесплатного списка станет мало, рекомендуем эти сервисы.",
+ "find more businesses": "Находите больше компаний",
+ "openstreetmap, built in: no account, no cost. thin for trades that work from a van (roofers, plumbers), because it maps premises.": "OpenStreetMap встроен: без аккаунта и бесплатно. Слабо покрывает выездные услуги (кровельщики, сантехники), потому что на карте отмечены помещения.",
+ "find the right person at each one": "Находите нужного человека в каждой компании",
+ "built in: sellbird reads each company's own site for the owner and the address pattern. no account, no cost.": "Встроено: Aura читает сайт самой компании и находит владельца и шаблон адресов. Без аккаунта и бесплатно."
 };
 for(const k in more)if(!words.has(k))words.set(k,more[k]);
 const key=s=>s.trim().replace(/\s+/g,' ');
+// Название продукта в панели везде Aura. Команды, имена файлов и настроек
+// (sellbird status, sellbird.yaml) пишутся строчными буквами и не меняются.
+const brand=v=>v.replace(/\bSellbird\b/g,'Aura');
+// Статус в шапке: речь об агенте (Claude), а не о самой программе.
+words.set('agent not connected','Агент ещё не обращался');
+words.set('agent cut off','Доступ агента отключён');
+words.set('stopped','Работа остановлена');
+words.set('running','Работа идёт');
 // Доперевод: строки, которые app.js собирает из нескольких частей.
 // Меняется только показанный текст; данные, команды и поля ввода не трогаются.
 const plural=(n,one,few,many)=>({one,few,many})[new Intl.PluralRules('ru').select(+n)]||many;
@@ -2059,6 +2082,7 @@ function translate(n,attr){
  if(e.closest('#companies-list a, #companies-list h3, .thread, .mail-preview, #add-cmd, [contenteditable], .email-body, .draft-body, .message-body, .log-body') && !attr)return;
  if(!attr && e.closest('#companies-list td') && /^[^ ]+\.[a-z]{2,}$/i.test(s))return;
  function write(v){
+  v=v&&brand(v);
   if(!n.isConnected||!v||v===s||(attr?n.getAttribute(attr):n.data)!==raw)return;
   const out=raw.replace(raw.trim(),()=>v);
   if(attr)n.setAttribute(attr,out);
@@ -2106,6 +2130,7 @@ function translate(n,attr){
  if(v!==s){write(pieces(v));return}
  const f=pieces(s);
  if(f!==s){write(f);return}
+ if(brand(s)!==s){write(s);return}
  if(e.matches('.agent-name,#agent-chip .lbl b')){write('Aura');return}
  if(result && translator && !/www\.|\.[a-z]{2,}\b/i.test(s) && /[a-z]{3}/i.test(s)){
    translator.translate(s).then(write).catch(()=>{});

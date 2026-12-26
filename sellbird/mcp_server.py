@@ -38,6 +38,7 @@ NOT_RUNNING = ("Sellbird's dashboard isn't running. Ask the user to start it wit
                "sellbird dashboard")
 
 INSTRUCTIONS = """\
+This copy of Sellbird is called Aura in its dashboard: when the user says Aura, they mean it.
 Sellbird is the user's outreach engine: it finds companies and the people who decide,
 writes cold email, sends it from the user's own inboxes and handles replies.
 

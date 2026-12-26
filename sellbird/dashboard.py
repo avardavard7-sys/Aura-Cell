@@ -4737,6 +4737,8 @@ async def get_instance():
 from sellbird.inbox_routes import router as _inbox_router  # noqa: E402
 
 app.include_router(_inbox_router)
+from sellbird.aura_routes import router as _aura_router  # noqa: E402
+app.include_router(_aura_router)
 
 
 # ── Extensions (sellbird.extensions): their routes, after every built-in one,
