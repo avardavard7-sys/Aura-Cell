@@ -110,14 +110,6 @@ jobs:
           & $iscc packaging\windows\aura.iss | Select-Object -Last 5
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist\Aura-Setup.exe)) { throw "installer failed" }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Windows
-          path: |
-            dist/Aura-Windows.zip
-            dist/Aura-Setup.exe
-          if-no-files-found: error
-
       - name: Релиз
         shell: pwsh
         env:
