@@ -1945,7 +1945,16 @@ const more={
  "record that a post you approved went out": "Отметить, что одобренный вами пост опубликован",
  "draft a text for you to approve": "Подготовить сообщение для вашего одобрения",
  "run: python3 -m venv .venv && source .venv/bin/activate && pip install -e .": "Создайте окружение Python и выполните pip install -e . в папке программы. Точные команды для Windows — в файле НАЧАТЬ-ЗДЕСЬ.txt.",
- "drafts posts from your playbooks, for you to approve and post.": "готовит посты по вашим сценариям, а вы одобряете и публикуете."
+ "drafts posts from your playbooks, for you to approve and post.": "готовит посты по вашим сценариям, а вы одобряете и публикуете.",
+ "quit claude desktop completely and open it again.": "Полностью закройте приложение Claude (в Windows: меню File → Exit) и откройте его снова.",
+ "start a new claude code session.": "Начните новый сеанс Claude Code.",
+ "start a new codex session.": "Начните новый сеанс Codex.",
+ "in claude code, start a new session and ask: \"open sellbird\".": "В Claude Code начните новый сеанс и спросите: «Open Sellbird».",
+ "in claude desktop, quit it completely and open it again, then ask: \"open sellbird\".": "Полностью закройте приложение Claude и откройте его снова, затем спросите: «Open Sellbird».",
+ "in codex, start a new session and ask: \"open sellbird\".": "В Codex начните новый сеанс и спросите: «Open Sellbird».",
+ "if claude code is open, restart it.": "Если Claude Code открыт, перезапустите его.",
+ "quit claude desktop completely (cmd+q on a mac, file > exit on windows) and open it again to load it.": "Полностью закройте приложение Claude (в Windows: меню File → Exit, на Mac: Cmd+Q) и откройте его снова, чтобы изменения вступили в силу.",
+ "restart codex to pick it up.": "Перезапустите Codex, чтобы изменения вступили в силу."
 };
 for(const k in more)if(!words.has(k))words.set(k,more[k]);
 const key=s=>s.trim().replace(/\s+/g,' ');
@@ -1953,6 +1962,9 @@ const key=s=>s.trim().replace(/\s+/g,' ');
 // Меняется только показанный текст; данные, команды и поля ввода не трогаются.
 const plural=(n,one,few,many)=>({one,few,many})[new Intl.PluralRules('ru').select(+n)]||many;
 const rules=[
+ [/^Added Sellbird to (Claude Code|Claude desktop|Codex)\. (.+)$/,(_,n,r)=>'Sellbird добавлен в '+n+'. '+pieces(r,1)],
+ [/^Removed Sellbird from (Claude Code|Claude desktop|Codex)\. (.+)$/,(_,n,r)=>'Sellbird убран из '+n+'. '+pieces(r,1)],
+ [/^(Claude Code|Claude desktop|Codex) is connected already\.$/,(_,n)=>n+': уже подключено.'],
  [/^Review (\d+) signals?$/,(_,n)=>'Проверить сигналы: '+n],
  [/^Found (\d+) new contacts?$/,(_,n)=>'Aura нашла новых контактов: '+n],
  [/^Wrote “(.*)” for (\d+) contacts?$/,(_,c,n)=>'Написана кампания «'+c+'», контактов: '+n],
