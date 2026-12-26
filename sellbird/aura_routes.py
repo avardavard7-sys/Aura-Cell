@@ -141,7 +141,7 @@ async def aura_chat(request: Request):
                     *chat_command(executable, str(config_path), model),
                     cwd=cwd, env=env,
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE)
+                    stderr=asyncio.subprocess.PIPE, **claude_runtime.no_window())
                 prompt = chat_prompt(message.strip(), history if isinstance(history, list) else [])
                 stdout, _ = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")),
                                                    timeout=CHAT_TIMEOUT_SECONDS)
@@ -197,7 +197,7 @@ async def claude_signed_in(executable: str) -> bool | None:
             process = await asyncio.create_subprocess_exec(
                 executable, "auth", "status", cwd=cwd, env=claude_runtime.runtime_env(cwd),
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL)
+                stderr=asyncio.subprocess.DEVNULL, **claude_runtime.no_window())
             try:
                 stdout, _ = await asyncio.wait_for(process.communicate(), timeout=20)
             except asyncio.TimeoutError:
@@ -261,7 +261,7 @@ async def aura_claude_login():
         _login_process = await asyncio.create_subprocess_exec(
             executable, "auth", "login", "--claudeai", cwd=str(Path.home()), env=env,
             stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL)
+            stderr=asyncio.subprocess.DEVNULL, **claude_runtime.no_window())
     except OSError:
         return _refuse("Не удалось открыть вход в Claude.", 503)
     asyncio.get_running_loop().create_task(_reap_login(_login_process))

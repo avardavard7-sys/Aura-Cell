@@ -107,7 +107,29 @@ async function refreshClaude() {
   button.hidden = !st.installed || !!st.signed_in;
 }
 
+// Журнал событий: строки по одной, в подписях Aura вместо технического имени.
+// Меняется только показ; сам файл журнала остаётся как есть.
+function tidyLog() {
+  const view = document.getElementById('log-viewer');
+  if (!view) return;
+  view.style.whiteSpace = 'pre-wrap';
+  view.style.overflowWrap = 'anywhere';
+  const clean = text => text
+    .replace(/\[(?:sellbird|harvey)(?:\.([a-z_]+))?\]/g, (_, part) => '[aura' + (part ? '.' + part : '') + ']')
+    .replace(/[A-Za-z]:\\[^\s"']*?\\(?:sellbird|harvey)\\/gi, 'папка Aura\\')
+    .replace(/(?:\/[^\s"']*)?\/(?:sellbird|harvey)\//gi, 'папка Aura/')
+    .replace(/\bsellbird(?:\.local)?\.yaml\b/g, 'файле настроек')
+    .replace(/\b(?:Sellbird|Harvey)\b/g, 'Aura');
+  const apply = () => {
+    const now = view.textContent, next = clean(now);
+    if (next !== now) view.textContent = next;
+  };
+  apply();
+  new MutationObserver(apply).observe(view, {childList: true, characterData: true, subtree: true});
+}
+
 function watch() {
+  tidyLog();
   const agentScreen = document.getElementById('agent');
   if (agentScreen) {
     let on = agentScreen.classList.contains('active');

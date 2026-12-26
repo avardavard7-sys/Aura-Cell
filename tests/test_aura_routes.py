@@ -132,3 +132,11 @@ async def test_claude_signed_in_reads_the_status_json(monkeypatch, stdout, expec
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
     assert await A.claude_signed_in("claude") is expected
+
+
+def test_no_window_only_adds_a_flag_on_windows(monkeypatch):
+    from sellbird import claude_runtime
+    monkeypatch.setattr(claude_runtime.os, "name", "posix")
+    assert claude_runtime.no_window() == {}
+    monkeypatch.setattr(claude_runtime.os, "name", "nt")
+    assert claude_runtime.no_window() == {"creationflags": 0x08000000}

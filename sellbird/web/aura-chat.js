@@ -74,7 +74,14 @@ box.append(head, log, ideas, form);
 function bubble(role, text) {
   const el = document.createElement('div');
   el.className = 'msg ' + role + ' message-body';   // message-body: перевод панели не трогает переписку
-  el.textContent = text;
+  if (role === 'aura') {
+    // Ответы приходят с разметкой: **жирный** показываем жирным, без звёздочек.
+    text.split(/\*\*(.+?)\*\*/g).forEach((part, i) => {
+      if (!part) return;
+      if (i % 2) { const b = document.createElement('strong'); b.textContent = part; el.append(b); }
+      else el.append(part.replace(/^#{1,4} /gm, '').replace(/`([^`]+)`/g, '$1'));
+    });
+  } else el.textContent = text;
   log.append(el);
   log.scrollTop = log.scrollHeight;
   return el;

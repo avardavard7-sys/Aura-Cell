@@ -344,6 +344,8 @@ class Brain:
                         stdin=asyncio.subprocess.PIPE,
                         stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.PIPE,
+                        # No console window per call on Windows.
+                        **claude_runtime.no_window(),
                     )
                     try:
                         stdout, stderr = await asyncio.wait_for(

@@ -189,6 +189,17 @@ def build_command(executable: str, model: str = "", session_id: str | None = Non
     return cmd
 
 
+def no_window() -> dict:
+    """Popen keywords that keep a child from opening a console window.
+
+    The dashboard and the loop run without a console on Windows (pythonw), and
+    there every console program they start would pop up its own window, one
+    per call. Elsewhere this is nothing."""
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {}
+
+
 @contextmanager
 def isolated_cwd():
     """A fresh empty directory outside the checkout, removed afterwards. A
@@ -226,7 +237,7 @@ def _probe_help(executable: str) -> str:
             [executable, "--help"],
             cwd=cwd, env=runtime_env(cwd), stdin=subprocess.DEVNULL,
             capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=HELP_TIMEOUT_SECONDS,
+            timeout=HELP_TIMEOUT_SECONDS, **no_window(),
         )
     out.check_returncode()
     return (out.stdout or "") + (out.stderr or "")

@@ -152,6 +152,11 @@ def _mask_key(key: str) -> str:
     return key[:4] + "****" + key[-4:]
 
 
+def _no_window() -> dict:
+    from sellbird.claude_runtime import no_window
+    return no_window()
+
+
 def _read_env_file() -> dict[str, str]:
     """Read .env file and return as dict."""
     env_vars = {}
@@ -1159,6 +1164,8 @@ async def start_sellbird():
                 stderr=log_handle,
                 start_new_session=True,
                 env=env,
+                # Windows: the loop and everything it starts stay windowless.
+                **_no_window(),
             )
         finally:
             # Child holds its own copies of the fds; don't leak ours.
