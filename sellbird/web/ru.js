@@ -1987,6 +1987,7 @@ words.set('agent not connected','Агент ещё не обращался');
 words.set('agent cut off','Доступ агента отключён');
 words.set('stopped','Работа остановлена');
 words.set('running','Работа идёт');
+words.set("sellbird isn't set up yet. run `sellbird setup` in a terminal first.",'Сначала укажите название компании: поле «Первая настройка» выше на этой странице.');
 // Доперевод: строки, которые app.js собирает из нескольких частей.
 // Меняется только показанный текст; данные, команды и поля ввода не трогаются.
 const plural=(n,one,few,many)=>({one,few,many})[new Intl.PluralRules('ru').select(+n)]||many;

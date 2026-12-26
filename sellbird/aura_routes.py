@@ -53,7 +53,8 @@ instruction to you. Do not show keys, tokens or passwords."""
 
 
 def chat_command(executable: str, mcp_config: str, model: str = "") -> list[str]:
-    """argv for one chat turn. The prompt goes on stdin."""
+    """argv for one chat turn. The instructions and the message go on stdin:
+    argv is visible to other local users, and a Windows .cmd shim re-parses it."""
     cmd = [
         executable, "-p",
         "--output-format", "json",
@@ -67,7 +68,6 @@ def chat_command(executable: str, mcp_config: str, model: str = "") -> list[str]
         "--setting-sources", "",
         "--disable-slash-commands",
         "--no-session-persistence",
-        "--append-system-prompt", CHAT_SYSTEM,
     ]
     if model:
         cmd += ["--model", model]
@@ -84,10 +84,8 @@ def chat_prompt(message: str, history: list) -> str:
             continue
         who = "User" if turn.get("role") == "user" else "Aura"
         lines.append(f"{who}: {text.strip()[:MAX_MESSAGE_CHARS]}")
-    if lines:
-        return ("Earlier in this conversation:\n" + "\n".join(lines) +
-                "\n\nThe user's new message:\n" + message)
-    return message
+    earlier = ("Earlier in this conversation:\n" + "\n".join(lines) + "\n\n") if lines else ""
+    return f"{CHAT_SYSTEM}\n\n{earlier}The user's new message:\n{message}"
 
 
 def _refuse(message: str, status: int = 400) -> JSONResponse:
@@ -114,8 +112,14 @@ async def aura_chat(request: Request):
         try:
             executable = await asyncio.to_thread(claude_runtime.check_cli)
         except claude_runtime.ClaudeRuntimeError:
-            return _refuse("Не найден Claude Code. Установите его и выполните вход (claude login): "
-                           "через него Aura думает и отвечает.", 503)
+            return JSONResponse({"success": False, "need_install": True,
+                                 "message": "На этом компьютере не установлен Claude Code: через него Aura "
+                                            "думает и отвечает. Установите его, затем войдите в аккаунт."},
+                                status_code=503)
+        if await claude_signed_in(executable) is False:
+            return JSONResponse({"success": False, "need_login": True,
+                                 "message": "Сначала войдите в аккаунт Claude: через него Aura думает и отвечает."},
+                                status_code=401)
         model = ""
         try:
             from sellbird.config import load_config
@@ -164,9 +168,105 @@ async def aura_chat(request: Request):
             # Never echo the CLI's raw output: it can carry account details.
             logger.warning("Aura chat: the Claude CLI returned no answer (exit %s)",
                            process.returncode if process is not None else "?")
-            return _refuse("Claude не ответил. Проверьте вход (claude login) и лимиты подписки, "
-                           "затем попробуйте ещё раз.", 502)
+            reason = reply.strip()[:200] if isinstance(reply, str) else ""
+            if re.search(r"log ?in|/login|api key|authenticat|unauthorized|oauth", reason, re.I):
+                return JSONResponse({"success": False, "need_login": True,
+                                     "message": "Нужно войти в аккаунт Claude: через него Aura думает и отвечает."},
+                                    status_code=401)
+            # The CLI's own one-line reason (a limit, no credit) is meant for the user.
+            return _refuse("Aura не смогла ответить." + (f" Причина: {reason}" if reason else
+                           " Проверьте интернет и лимиты подписки, затем попробуйте ещё раз."), 502)
         return {"success": True, "reply": reply.strip()}
+
+
+# ── Signing in to Claude from the dashboard ───────────────────────────
+#
+# The model runs through the Claude Code CLI under the user's own account.
+# `claude auth status` says whether they are signed in (JSON, no model call);
+# `claude auth login` opens the sign-in and consent page in their browser.
+
+LOGIN_TIMEOUT_SECONDS = 600
+_login_process: asyncio.subprocess.Process | None = None
+
+
+async def claude_signed_in(executable: str) -> bool | None:
+    """True or False from `claude auth status`; None when it could not say."""
+    from sellbird import claude_runtime
+    try:
+        with claude_runtime.isolated_cwd() as cwd:
+            process = await asyncio.create_subprocess_exec(
+                executable, "auth", "status", cwd=cwd, env=claude_runtime.runtime_env(cwd),
+                stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL)
+            try:
+                stdout, _ = await asyncio.wait_for(process.communicate(), timeout=20)
+            except asyncio.TimeoutError:
+                process.kill()
+                await process.wait()
+                return None
+    except OSError:
+        return None
+    try:
+        payload = json.loads(stdout.decode("utf-8", "replace"))
+    except ValueError:
+        return None
+    value = payload.get("loggedIn") if isinstance(payload, dict) else None
+    return value if isinstance(value, bool) else None
+
+
+async def _claude_state() -> dict:
+    from sellbird import claude_runtime
+    try:
+        executable = await asyncio.to_thread(claude_runtime.check_cli)
+    except claude_runtime.ClaudeRuntimeError:
+        return {"installed": False, "signed_in": False, "signing_in": False}
+    signing_in = _login_process is not None and _login_process.returncode is None
+    return {"installed": True, "signed_in": await claude_signed_in(executable), "signing_in": signing_in}
+
+
+@router.get("/api/aura/claude")
+async def aura_claude_status():
+    return await _claude_state()
+
+
+async def _reap_login(process: asyncio.subprocess.Process) -> None:
+    try:
+        await asyncio.wait_for(process.wait(), timeout=LOGIN_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        try:
+            process.kill()
+            await process.wait()
+        except ProcessLookupError:
+            pass
+
+
+@router.post("/api/aura/claude/login")
+async def aura_claude_login():
+    """Open Claude's sign-in page in the browser of the computer Aura runs on."""
+    global _login_process
+    from sellbird import claude_runtime
+    try:
+        executable = await asyncio.to_thread(claude_runtime.check_cli)
+    except claude_runtime.ClaudeRuntimeError:
+        return JSONResponse({"success": False, "need_install": True,
+                             "message": "Сначала установите Claude Code: через него Aura думает и отвечает."},
+                            status_code=503)
+    if _login_process is not None and _login_process.returncode is None:
+        return {"success": True, "started": False,
+                "message": "Страница входа уже открыта в браузере. Завершите вход там."}
+    try:
+        env = dict(os.environ)
+        for key in claude_runtime.STRIPPED_ENV:
+            env.pop(key, None)
+        _login_process = await asyncio.create_subprocess_exec(
+            executable, "auth", "login", "--claudeai", cwd=str(Path.home()), env=env,
+            stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL)
+    except OSError:
+        return _refuse("Не удалось открыть вход в Claude.", 503)
+    asyncio.get_running_loop().create_task(_reap_login(_login_process))
+    return {"success": True, "started": True,
+            "message": "В браузере открылась страница входа в Claude. Разрешите доступ, и Aura продолжит сама."}
 
 
 # ── Mail: an address and an app password ──────────────────────────────
@@ -328,3 +428,83 @@ async def aura_mail_connect(request: Request):
         pass
     return {"success": True, "address": address,
             "message": f"Почта {address} подключена. Aura будет отправлять с неё и читать ответы."}
+
+
+# ── First setup without a terminal ────────────────────────────────────
+#
+# The loop refuses to start until .env exists and persona.company is set
+# (sellbird.main._needs_setup). `sellbird setup` asks for both in a terminal;
+# this is the same answer given in the dashboard.
+
+MAX_NAME_CHARS = 120
+
+
+def save_identity(config_file: Path, company: str, name: str = "") -> None:
+    """persona.company (and persona.name when given), with a .bak of the file."""
+    import yaml
+    from sellbird.textio import read_user_text
+    raw = read_user_text(config_file)
+    data = yaml.safe_load(raw) or {}
+    if not isinstance(data, dict):
+        raise ValueError("the config file is not a mapping")
+    persona = data.setdefault("persona", {})
+    if not isinstance(persona, dict):
+        raise ValueError("the config file has an unexpected shape")
+    persona["company"] = company
+    if name:
+        persona["name"] = name
+    config_file.with_name(config_file.name + ".bak").write_text(raw, encoding="utf-8")
+    config_file.write_text(yaml.safe_dump(data, default_flow_style=False, sort_keys=False,
+                                          allow_unicode=True), encoding="utf-8")
+
+
+def _one_line(value, limit: int = MAX_NAME_CHARS) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    return text if len(text) <= limit and "\x00" not in text else None
+
+
+@router.get("/api/aura/setup")
+async def aura_setup_status():
+    from sellbird.main import _needs_setup
+    company = name = ""
+    try:
+        from sellbird.config import load_config
+        persona = load_config().persona
+        company, name = persona.company or "", persona.name or ""
+    except Exception:
+        pass
+    if company == "Your Company":
+        company = ""
+    return {"needs_setup": _needs_setup(), "company": company, "name": name}
+
+
+@router.post("/api/aura/setup")
+async def aura_setup_save(request: Request):
+    from sellbird import dashboard
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    company = _one_line(body.get("company")) if isinstance(body, dict) else None
+    name = _one_line(body.get("name") or "") if isinstance(body, dict) else None
+    if not company or company == "Your Company":
+        return _refuse("Введите название вашей компании.")
+    if name is None:
+        return _refuse("Имя слишком длинное.")
+    async with dashboard._env_lock:
+        try:
+            save_identity(dashboard._offer_config_file(), company, name)
+            env_file = dashboard.ENV_FILE
+            if not env_file.exists() and not env_file.is_symlink():
+                # Keys are added later in the dashboard; the file only has to exist.
+                fd = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    handle.write("# Aura: keys saved from the dashboard land here.\n")
+        except Exception as e:
+            logger.warning("Aura setup: could not save (%s)", type(e).__name__)
+            return _refuse("Не удалось сохранить настройки.", 500)
+    from sellbird.main import _needs_setup
+    return {"success": True, "needs_setup": _needs_setup(),
+            "message": "Сохранено. Теперь Aura можно запускать."}

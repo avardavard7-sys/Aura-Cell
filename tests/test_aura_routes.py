@@ -22,8 +22,9 @@ def test_chat_call_has_no_built_in_tools_and_only_sellbirds_own_server():
     assert "--disable-slash-commands" in cmd and "--no-session-persistence" in cmd
     assert "--safe-mode" not in cmd          # it would switch the MCP server off
     assert cmd[-2:] == ["--model", "sonnet"]
-    # The message never rides in argv, which other local users can read.
-    assert not any("привет" in part.lower() for part in cmd)
+    # Neither the message nor the instructions ride in argv: other local users
+    # can read it, and a Windows .cmd shim re-parses it.
+    assert "--append-system-prompt" not in cmd and not any(len(part) > 60 for part in cmd)
 
 
 def test_chat_prompt_keeps_recent_turns_in_order():
@@ -31,7 +32,8 @@ def test_chat_prompt_keeps_recent_turns_in_order():
                {"role": "user", "text": ""}, "junk", {"role": "user", "text": 5}]
     prompt = A.chat_prompt("three", history)
     assert prompt.index("User: one") < prompt.index("Aura: two") < prompt.index("three")
-    assert A.chat_prompt("alone", []) == "alone"
+    assert A.chat_prompt("alone", []).endswith("The user's new message:\nalone")
+    assert A.chat_prompt("alone", []).startswith(A.CHAT_SYSTEM)   # instructions ride on stdin
     long_history = [{"role": "user", "text": f"m{i}"} for i in range(40)]
     assert "m27" not in A.chat_prompt("x", long_history) and "m28" in A.chat_prompt("x", long_history)
 
@@ -88,3 +90,45 @@ async def test_a_refused_password_says_to_use_an_app_password(monkeypatch):
     monkeypatch.setattr(aiosmtplib, "SMTP", Refusing)
     problem = await A.check_sign_in("me@gmail.com", "secret-password", ("smtp.gmail.com", 587, "imap.gmail.com", 993))
     assert "пароль приложения" in problem and "secret-password" not in problem
+
+
+def test_save_identity_sets_the_company_and_keeps_the_rest(tmp_path):
+    config = tmp_path / "sellbird.local.yaml"
+    config.write_text(yaml.safe_dump({"persona": {"name": "Alex", "company": "Your Company", "role": "AE"},
+                                      "product": {"name": "X"}}), encoding="utf-8")
+    A.save_identity(config, "ТОО Ромашка", "")
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    assert data["persona"] == {"name": "Alex", "company": "ТОО Ромашка", "role": "AE"}
+    assert data["product"] == {"name": "X"} and (tmp_path / "sellbird.local.yaml.bak").exists()
+    A.save_identity(config, "ТОО Ромашка", "Айгуль")
+    assert yaml.safe_load(config.read_text(encoding="utf-8"))["persona"]["name"] == "Айгуль"
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("  ТОО   Ромашка ", "ТОО Ромашка"), ("a\nb", "a b"), ("x" * 121, None), (5, None), ("a\x00b", None),
+])
+def test_one_line(value, expected):
+    assert A._one_line(value) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stdout, expected", [
+    (b'{"loggedIn": true, "authMethod": "oauth_token"}', True),
+    (b'{"loggedIn": false}', False),
+    (b'not json', None), (b'{"loggedIn": "yes"}', None),
+])
+async def test_claude_signed_in_reads_the_status_json(monkeypatch, stdout, expected):
+    import asyncio
+
+    class Process:
+        returncode = 0
+
+        async def communicate(self):
+            return stdout, b""
+
+    async def fake_exec(*argv, **kwargs):
+        assert argv[1:] == ("auth", "status")
+        return Process()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+    assert await A.claude_signed_in("claude") is expected

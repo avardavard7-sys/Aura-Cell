@@ -10,6 +10,9 @@ const IDEAS = ['Что требует моего внимания?', 'Что о�
 let history = [];
 try { history = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { history = []; }
 if (!Array.isArray(history)) history = [];
+const INSTALL = 'Как установить: нажмите Win + R, вставьте строку ниже и нажмите Enter. ' +
+  'После установки закройте и снова откройте Aura, затем нажмите «Войти в Claude».\n\n' +
+  'powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"';
 let busy = false;
 
 const css = document.createElement('style');
@@ -113,8 +116,38 @@ async function ask(text) {
     if (typeof loadAgentReport === 'function') loadAgentReport();
   } else {
     bubble('note', (data && data.message) || 'Не удалось получить ответ. Панель ещё запущена?');
+    if (data && data.need_login) offerLogin(text);
+    if (data && data.need_install) bubble('aura', INSTALL);
   }
   busy = false; send.disabled = false; input.focus();
+}
+
+// Вход в аккаунт Claude: открывает страницу разрешения в браузере и ждёт.
+function offerLogin(retryText) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = 'Войти в Claude';
+  b.style.cssText = 'align-self:center;border:0;border-radius:12px;padding:9px 16px;background:#9fd8ff;color:#06102a;font-weight:600;cursor:pointer';
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    let data = null;
+    try { data = await (await authFetch('/api/aura/claude/login', {method: 'POST'})).json(); } catch { data = null; }
+    const note = bubble('note', (data && data.message) || 'Не удалось открыть вход.');
+    if (!data || !data.success) { b.disabled = false; return; }
+    for (let i = 0; i < 150; i++) {            // до пяти минут
+      await new Promise(r => setTimeout(r, 2000));
+      let st = null;
+      try { st = await (await authFetch('/api/aura/claude')).json(); } catch { st = null; }
+      if (st && st.signed_in) {
+        note.textContent = 'Вход выполнен.'; b.remove();
+        if (retryText) ask(retryText);
+        return;
+      }
+      if (st && !st.signing_in && i > 5) break;
+    }
+    note.textContent = 'Вход не завершён. Нажмите кнопку ещё раз и разрешите доступ на открывшейся странице.';
+    b.disabled = false;
+  });
+  log.append(b); log.scrollTop = log.scrollHeight;
 }
 
 open.addEventListener('click', () => { box.classList.add('open'); open.style.display = 'none'; render(); input.focus(); });
