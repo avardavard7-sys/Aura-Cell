@@ -4,10 +4,12 @@
 # Codex is refused (Codex-only test modules skip themselves there).
 name: tests
 
+# Run by hand (Actions, tests, Run workflow) or on a pull request. Not on
+# every push: this is a private repository, where the macOS and Windows jobs
+# of the matrix use up the account's included Actions minutes quickly.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
